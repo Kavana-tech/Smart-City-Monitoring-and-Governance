@@ -1,0 +1,590 @@
+{% extends "base.html" %}
+
+{% block title %}Volunteer Dashboard{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    /* Modern Stats Cards */
+    .stats-card-modern {
+        padding: 1.5rem;
+        border-radius: 20px;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stats-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: rgba(255,255,255,0.3);
+    }
+    
+    .stats-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    }
+    
+    .stats-icon-wrapper {
+        width: 60px;
+        height: 60px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+    }
+    
+    /* Task Cards */
+    .task-card {
+        border-radius: 16px;
+        transition: all 0.3s ease;
+        border: none;
+        background: white;
+    }
+    
+    .task-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+    }
+    
+    .task-priority-high {
+        border-left: 4px solid #dc2626;
+        background: linear-gradient(135deg, #fff 0%, #fef2f2 100%);
+    }
+    
+    .task-priority-medium {
+        border-left: 4px solid #f59e0b;
+        background: linear-gradient(135deg, #fff 0%, #fffbeb 100%);
+    }
+    
+    .task-priority-low {
+        border-left: 4px solid #10b981;
+        background: linear-gradient(135deg, #fff 0%, #ecfdf5 100%);
+    }
+    
+    /* Badge Styles */
+    .badge-modern {
+        padding: 6px 14px;
+        border-radius: 30px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        letter-spacing: 0.3px;
+    }
+    
+    .badge-high {
+        background: linear-gradient(135deg, #dc2626, #b91c1c);
+        color: white;
+    }
+    
+    .badge-medium {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+    }
+    
+    .badge-low {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+    }
+    
+    .badge-status-completed {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+    }
+    
+    .badge-status-in_progress {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        color: white;
+    }
+    
+    .badge-status-pending {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+    }
+    
+    /* Table Styles */
+    .table-hover-modern tbody tr {
+        transition: all 0.2s ease;
+        border-bottom: 1px solid #f0f2f5;
+    }
+    
+    .table-hover-modern tbody tr:hover {
+        background: #f8f9ff;
+        transform: scale(1.01);
+    }
+    
+    /* User Avatar */
+    .user-avatar {
+        width: 45px;
+        height: 45px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 1.2rem;
+    }
+    
+    /* Credit Badge */
+    .credit-badge {
+        background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        padding: 8px 20px;
+        border-radius: 40px;
+        color: #1f2937;
+        font-weight: bold;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+    
+    /* Modal Styles */
+    .modal-content {
+        border-radius: 20px;
+        overflow: hidden;
+    }
+    
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    }
+    
+    .modal-preview-img {
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+    
+    .modal-preview-img:hover {
+        transform: scale(1.02);
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .stats-card-modern {
+            margin-bottom: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Welcome Header with Credits -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div>
+                    <h1 class="display-5 fw-bold text-white mb-2">Volunteer Dashboard</h1>
+                    <p class="text-white-50 mb-0">Welcome back, {{ user.username }}! Let's make our city better.</p>
+                </div>
+                <div class="mt-3 mt-sm-0">
+                    <div class="credit-badge">
+                        <i class="fas fa-coins fa-lg"></i>
+                        <span>{{ user.credits }} Credits</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Stats Cards -->
+    <div class="row mb-4 g-3">
+        <div class="col-md-4">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="stats-icon-wrapper">
+                    <i class="fas fa-check-circle fa-3x text-white"></i>
+                </div>
+                <h3 class="text-white mb-2">{{ stats.completed_tasks }}</h3>
+                <p class="text-white-50 mb-0">Tasks Completed</p>
+                <small class="text-white opacity-75"><i class="fas fa-trophy me-1"></i>Great job!</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <div class="stats-icon-wrapper">
+                    <i class="fas fa-tasks fa-3x text-white"></i>
+                </div>
+                <h3 class="text-white mb-2">{{ stats.in_progress }}</h3>
+                <p class="text-white-50 mb-0">In Progress</p>
+                <small class="text-white opacity-75"><i class="fas fa-hourglass-half me-1"></i>Keep going!</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <div class="stats-icon-wrapper">
+                    <i class="fas fa-coins fa-3x text-white"></i>
+                </div>
+                <h3 class="text-white mb-2">{{ stats.total_earned }}</h3>
+                <p class="text-white-50 mb-0">Total Credits Earned</p>
+                <small class="text-white opacity-75"><i class="fas fa-chart-line me-1"></i>Keep earning!</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Chart -->
+    <div class="card-modern mb-4">
+        <div class="card-header-modern">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">
+                    <i class="fas fa-chart-line text-success me-2"></i>
+                    Performance Overview
+                </h5>
+                <span class="text-muted small">Last 30 days</span>
+            </div>
+        </div>
+        <div class="card-body p-4">
+            <canvas id="completionChart" height="100"></canvas>
+        </div>
+    </div>
+
+    <!-- Available Tasks Section -->
+    <div class="card-modern mb-4">
+        <div class="card-header-modern">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <h5 class="mb-0 fw-bold">
+                    <i class="fas fa-clipboard-list text-success me-2"></i>
+                    Available Tasks
+                </h5>
+                <span class="badge bg-primary rounded-pill px-3 py-2">{{ available_tasks|length }} tasks available</span>
+            </div>
+        </div>
+        <div class="card-body p-4">
+            {% if available_tasks %}
+                <div class="row g-3">
+                    {% for task in available_tasks %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="task-card task-priority-{{ task.priority }} p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="fw-bold mb-0">{{ task.title[:35] }}{% if task.title|length > 35 %}...{% endif %}</h6>
+                                    <span class="badge-modern badge-{{ task.priority }}">{{ task.priority|upper }}</span>
+                                </div>
+                                <p class="small text-muted mb-2">
+                                    <i class="fas fa-map-marker-alt me-1"></i>
+                                    {{ task.location[:30] }}
+                                </p>
+                                <p class="small text-secondary mb-3">{{ task.description[:80] }}...</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="far fa-clock me-1"></i>
+                                        Reported: {{ task.created_at.strftime('%Y-%m-%d') }}
+                                    </small>
+                                    <a href="{{ url_for('accept_task', issue_id=task.id) }}" class="btn btn-sm btn-success rounded-pill px-3">
+                                        <i class="fas fa-hand-peace me-1"></i> Accept Task
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                    <p class="text-muted mb-0">No available tasks at the moment. Check back later!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- My Tasks Section -->
+    <div class="card-modern">
+        <div class="card-header-modern">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <h5 class="mb-0 fw-bold">
+                    <i class="fas fa-tasks text-primary me-2"></i>
+                    My Tasks
+                </h5>
+                <span class="badge bg-info rounded-pill px-3 py-2">{{ my_tasks|length }} assigned tasks</span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if my_tasks %}
+                <div class="table-responsive">
+                    <table class="table table-hover-modern mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="border-0">Task</th>
+                                <th class="border-0">Location</th>
+                                <th class="border-0">Priority</th>
+                                <th class="border-0">Status</th>
+                                <th class="border-0 text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in my_tasks %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar me-3">
+                                            <i class="fas fa-tasks text-white"></i>
+                                        </div>
+                                        <div>
+                                            <strong>{{ task.title[:40] }}</strong>
+                                            <br>
+                                            <small class="text-muted">ID: #{{ task.id }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <i class="fas fa-map-marker-alt text-muted me-1"></i>
+                                    {{ task.location[:30] }}
+                                </td>
+                                <td>
+                                    <span class="badge-modern badge-{{ task.priority }}">
+                                        {{ task.priority|upper }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge-modern badge-status-{{ task.status }}">
+                                        {% if task.status == 'completed' %}
+                                            <i class="fas fa-check-circle me-1"></i>
+                                        {% elif task.status == 'in_progress' %}
+                                            <i class="fas fa-spinner fa-pulse me-1"></i>
+                                        {% else %}
+                                            <i class="fas fa-clock me-1"></i>
+                                        {% endif %}
+                                        {{ task.status|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    {% if task.status == 'in_progress' %}
+                                        <button class="btn btn-sm btn-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#completeModal{{ task.id }}">
+                                            <i class="fas fa-check-circle me-1"></i> Complete Task
+                                        </button>
+                                    {% elif task.status == 'completed' %}
+                                        <span class="text-success">
+                                            <i class="fas fa-check-circle me-1"></i> Completed
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            
+                            <!-- Complete Task Modal - Fixed Version -->
+                            <div class="modal fade" id="completeModal{{ task.id }}" tabindex="-1" aria-labelledby="completeModalLabel{{ task.id }}" aria-hidden="true">
+                                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                    <div class="modal-content border-0 shadow-lg">
+                                        <div class="modal-header bg-gradient-primary text-white">
+                                            <h5 class="modal-title fw-bold" id="completeModalLabel{{ task.id }}">
+                                                <i class="fas fa-check-circle me-2"></i>Complete Task #{{ task.id }}
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <form method="POST" action="{{ url_for('complete_task', issue_id=task.id) }}" enctype="multipart/form-data">
+                                            <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+                                                <!-- Task Details Section -->
+                                                <div class="mb-4">
+                                                    <h4 class="text-dark">{{ task.title }}</h4>
+                                                    <hr>
+                                                </div>
+                                                
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <div class="p-3 bg-light rounded">
+                                                            <i class="fas fa-align-left text-primary me-2"></i>
+                                                            <strong>Description</strong>
+                                                            <p class="mt-2 text-muted mb-0">{{ task.description }}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="p-3 bg-light rounded">
+                                                            <i class="fas fa-map-marker-alt text-danger me-2"></i>
+                                                            <strong>Location</strong>
+                                                            <p class="mt-2 text-muted mb-0">{{ task.location }}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="row mb-4">
+                                                    <div class="col-md-4">
+                                                        <div class="p-3 bg-light rounded text-center">
+                                                            <i class="fas fa-flag-checked text-warning mb-2 d-block"></i>
+                                                            <strong>Priority</strong>
+                                                            <p class="mt-1 mb-0">
+                                                                <span class="badge-modern badge-{{ task.priority }}">
+                                                                    {{ task.priority|upper }}
+                                                                </span>
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="p-3 bg-light rounded text-center">
+                                                            <i class="fas fa-coins text-success mb-2 d-block"></i>
+                                                            <strong>Credits to Earn</strong>
+                                                            <p class="mt-1 mb-0">
+                                                                <span class="badge-modern badge-low">
+                                                                    {% if task.priority == 'high' %}50{% elif task.priority == 'medium' %}30{% else %}20{% endif %} Credits
+                                                                </span>
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="p-3 bg-light rounded text-center">
+                                                            <i class="fas fa-calendar text-info mb-2 d-block"></i>
+                                                            <strong>Started On</strong>
+                                                            <p class="mt-1 mb-0 text-muted">{{ task.started_at.strftime('%Y-%m-%d') if task.started_at else 'N/A' }}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                {% if task.image_path %}
+                                                <div class="mb-4">
+                                                    <label class="fw-bold"><i class="fas fa-image me-2"></i>Original Issue Image:</label>
+                                                    <div class="mt-2">
+                                                        <img src="{{ url_for('static', filename=task.image_path) }}" class="img-fluid rounded shadow-sm modal-preview-img" style="max-height: 200px; cursor: pointer;" onclick="window.open(this.src)">
+                                                    </div>
+                                                </div>
+                                                {% endif %}
+                                                
+                                                <!-- Completion Proof Upload -->
+                                                <div class="mb-3">
+                                                    <label class="fw-bold text-danger">
+                                                        <i class="fas fa-camera me-2"></i>Upload Completion Proof *
+                                                    </label>
+                                                    <input type="file" name="image" class="form-control mt-2" accept="image/*" required>
+                                                    <small class="text-muted">Please upload a photo showing the completed work (Max 50MB)</small>
+                                                </div>
+                                                
+                                                <!-- Important Note -->
+                                                <div class="alert alert-info mt-3">
+                                                    <i class="fas fa-info-circle me-2"></i>
+                                                    <strong>Important:</strong> Once you submit, this task will be marked as completed and you will receive credits. Make sure to upload clear proof of completion.
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                                                    <i class="fas fa-times me-2"></i>Cancel
+                                                </button>
+                                                <button type="submit" class="btn btn-success rounded-pill px-4">
+                                                    <i class="fas fa-check-circle me-2"></i>Submit Completion
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
+                    <p class="text-muted mb-0">No tasks assigned yet. Accept some tasks from above!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .card-modern:hover {
+        box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+    }
+    
+    .card-header-modern {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 2px solid #f0f2f5;
+        background: white;
+    }
+    
+    /* Modal animation fix */
+    .modal.fade .modal-dialog {
+        transition: transform 0.3s ease-out;
+    }
+    
+    .modal.show .modal-dialog {
+        transform: none;
+    }
+</style>
+
+<script>
+    fetch('/api/volunteer-stats')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('completionChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.dates,
+                    datasets: [{
+                        label: 'Tasks Completed',
+                        data: data.counts,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#10b981',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 10
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1f2937',
+                            titleColor: '#fff',
+                            bodyColor: '#e5e7eb',
+                            borderColor: '#10b981',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            title: { 
+                                display: true, 
+                                text: 'Number of tasks',
+                                font: { weight: 'bold' }
+                            },
+                            grid: {
+                                color: '#e5e7eb'
+                            }
+                        },
+                        x: { 
+                            title: { 
+                                display: true, 
+                                text: 'Date',
+                                font: { weight: 'bold' }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        })
+        .catch(error => {
+            console.error('Error loading chart data:', error);
+            document.getElementById('completionChart').parentElement.innerHTML = 
+                '<div class="text-center py-4 text-muted"><i class="fas fa-chart-line fa-2x mb-2"></i><br>Unable to load chart data</div>';
+        });
+</script>
+{% endblock %}

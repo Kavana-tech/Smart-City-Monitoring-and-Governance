@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}My Issues{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="text-white">My Reported Issues</h1>
+        <a href="{{ url_for('report_issue') }}" class="btn btn-primary">
+            <i class="fas fa-plus-circle me-2"></i>Report New Issue
+        </a>
+    </div>
+    
+    {% if issues %}
+        <div class="row">
+            {% for issue in issues %}
+                <div class="col-md-6 mb-4">
+                    <div class="card issue-card h-100">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">{{ issue.title }}</h5>
+                            <span class="priority-badge {% if issue.priority == 'high' %}priority-high{% elif issue.priority == 'medium' %}priority-medium{% else %}priority-low{% endif %}">
+                                <i class="fas fa-flag me-1"></i>{{ issue.priority|upper }}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <span class="status-badge status-{{ issue.status }} mb-2">
+                                    <i class="fas fa-circle me-1"></i>{{ issue.status|upper }}
+                                </span>
+                                <p class="text-muted small mt-2">
+                                    <i class="fas fa-calendar me-1"></i>Reported: {{ issue.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                </p>
+                                <p class="text-muted small">
+                                    <i class="fas fa-map-marker-alt me-1"></i>{{ issue.location }}
+                                </p>
+                            </div>
+                            <p>{{ issue.description[:150] }}{% if issue.description|length > 150 %}...{% endif %}</p>
+                            
+                            {% if issue.image_path %}
+                                <img src="{{ url_for('static', filename=issue.image_path) }}" class="issue-thumb mb-2">
+                            {% endif %}
+                            
+                            {% if issue.completed_image_path and issue.status == 'completed' %}
+                                <div class="alert alert-success mt-2">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    <strong>Completed!</strong> 
+                                    <a href="#" data-bs-toggle="modal" data-bs-target="#completedImageModal{{ issue.id }}">
+                                        View completion proof
+                                    </a>
+                                </div>
+                                
+                                <!-- Modal for completed image -->
+                                <div class="modal fade" id="completedImageModal{{ issue.id }}" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Task Completion Proof</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body text-center">
+                                                <img src="{{ url_for('static', filename=issue.completed_image_path) }}" class="img-fluid">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                            
+                            {% if issue.status == 'in_progress' %}
+                                <div class="alert alert-info mt-2">
+                                    <i class="fas fa-user-check me-2"></i>
+                                    A volunteer is working on your issue
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer bg-white">
+                            <div class="progress mb-2">
+                                <div class="progress-bar" role="progressbar" 
+                                     style="width: {% if issue.status == 'pending' %}25{% elif issue.status == 'approved' %}50{% elif issue.status == 'in_progress' %}75{% elif issue.status == 'completed' %}100{% else %}0{% endif %}%">
+                                </div>
+                            </div>
+                            <small class="text-muted">Issue Tracking Progress</small>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card text-center">
+            <div class="card-body py-5">
+                <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                <h4>No Issues Reported Yet</h4>
+                <p>You haven't reported any issues. Be the first to report and help improve our city!</p>
+                <a href="{{ url_for('report_issue') }}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle me-2"></i>Report Your First Issue
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Blockchain Explorer{% endblock %}
+
+{% block extra_css %}
+<style>
+    .block-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        color: white;
+        transition: transform 0.3s;
+    }
+    .block-card:hover {
+        transform: translateY(-5px);
+    }
+    .block-hash {
+        font-family: monospace;
+        font-size: 12px;
+        background: rgba(0,0,0,0.3);
+        padding: 8px;
+        border-radius: 8px;
+        word-break: break-all;
+    }
+    .block-data {
+        background: rgba(255,255,255,0.2);
+        border-radius: 8px;
+        padding: 10px;
+        margin-top: 10px;
+    }
+    .valid-chain {
+        background: linear-gradient(135deg, #4caf50, #2e7d32);
+    }
+    .invalid-chain {
+        background: linear-gradient(135deg, #f44336, #d32f2f);
+    }
+    .genesis-block {
+        background: linear-gradient(135deg, #ff9800, #f57c00);
+    }
+    .card-body{
+        color: steelblue;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-5 text-white">
+                <i class="fas fa-link me-2"></i>Blockchain Explorer
+            </h1>
+            <p class="text-white">Immutable ledger of all transactions and issues</p>
+        </div>
+    </div>
+    
+    <!-- Blockchain Status -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card {% if is_valid %}valid-chain{% else %}invalid-chain{% endif %} text-white">
+                <div class="card-body">
+                    <h3>
+                        {% if is_valid %}
+                            <i class="fas fa-check-circle me-2"></i>Chain is Valid
+                        {% else %}
+                            <i class="fas fa-exclamation-triangle me-2"></i>Chain is Invalid
+                        {% endif %}
+                    </h3>
+                    <p class="mb-0">Total Blocks: {{ blocks|length }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h3><i class="fas fa-chart-line me-2"></i>Blockchain Stats</h3>
+                    <p class="mb-0">🔒 Immutable | 📝 Transparent | ✅ Verifiable</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Blocks -->
+    <div class="row">
+        <div class="col-12">
+            <h3 class="text-white mb-3">
+                <i class="fas fa-cubes me-2"></i>Blocks in Chain
+            </h3>
+        </div>
+        {% for block in blocks %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="block-card {% if block.index == 0 %}genesis-block{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0">
+                            <i class="fas fa-cube me-2"></i>Block #{{ block.index }}
+                        </h4>
+                        <span class="badge bg-light text-dark">
+                            {{ block.timestamp[:19] }}
+                        </span>
+                    </div>
+                    
+                    <div class="block-hash mb-2">
+                        <small>Hash:</small><br>
+                        {{ block.hash[:40] }}...
+                    </div>
+                    
+                    <div class="block-hash mb-2">
+                        <small>Previous Hash:</small><br>
+                        {{ block.previous_hash[:40] }}...
+                    </div>
+                    
+                    <div class="block-data">
+                        <small>Data:</small>
+                        <pre class="mb-0 text-white" style="font-size: 11px; overflow-x: auto;">
+{{ block.data | tojson(indent=2) }}
+                        </pre>
+                    </div>
+                    
+                    {% if block.index == 0 %}
+                        <div class="mt-2">
+                            <span class="badge bg-warning text-dark">
+                                <i class="fas fa-crown me-1"></i>Genesis Block
+                            </span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Blockchain Info -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle text-info me-2"></i>
+                        About Blockchain
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-center p-3">
+                                <i class="fas fa-link fa-2x text-primary mb-2"></i>
+                                <h6>Immutable</h6>
+                                <small>Once data is recorded, it cannot be altered</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3">
+                                <i class="fas fa-users fa-2x text-success mb-2"></i>
+                                <h6>Transparent</h6>
+                                <small>All transactions are visible to everyone</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3">
+                                <i class="fas fa-shield-alt fa-2x text-danger mb-2"></i>
+                                <h6>Secure</h6>
+                                <small>Cryptographic hashing ensures security</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

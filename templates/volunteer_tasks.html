@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}My Tasks{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-5 text-white">My Tasks</h1>
+            <p class="text-white">Track and manage your assigned tasks</p>
+        </div>
+    </div>
+    
+    {% if tasks %}
+        <div class="row">
+            {% for task in tasks %}
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">{{ task.title }}</h5>
+                            <span class="badge {% if task.priority == 'high' %}bg-danger{% elif task.priority == 'medium' %}bg-warning{% else %}bg-success{% endif %}">
+                                <i class="fas fa-flag me-1"></i>{{ task.priority|upper }}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <strong><i class="fas fa-tag me-1"></i>Category:</strong>
+                                <span class="badge {% if task.category == 'traffic' %}bg-danger{% elif task.category == 'garbage' %}bg-warning{% else %}bg-info{% endif %}">
+                                    {{ task.category|upper }}
+                                </span>
+                            </div>
+                            <p><strong><i class="fas fa-map-marker-alt me-1"></i>Location:</strong> {{ task.location }}</p>
+                            <p><strong><i class="fas fa-user me-1"></i>Reported by:</strong> {{ task.user.username }}</p>
+                            <p><strong><i class="fas fa-align-left me-1"></i>Description:</strong></p>
+                            <p class="small">{{ task.description[:150] }}{% if task.description|length > 150 %}...{% endif %}</p>
+                            
+                            {% if task.image_path %}
+                                <button class="btn btn-sm btn-outline-info mb-2" onclick="viewImage('{{ url_for('static', filename=task.image_path) }}')">
+                                    <i class="fas fa-image me-1"></i>View User's Photo
+                                </button>
+                            {% endif %}
+                            
+                            <div class="mt-2">
+                                <strong>Status:</strong>
+                                <div class="progress mt-1" style="height: 20px;">
+                                    <div class="progress-bar {% if task.status == 'completed' %}bg-success{% elif task.status == 'in_progress' %}bg-info{% else %}bg-warning{% endif %}" 
+                                         role="progressbar" 
+                                         style="width: {% if task.status == 'pending' %}25{% elif task.status == 'approved' %}50{% elif task.status == 'in_progress' %}75{% elif task.status == 'completed' %}100{% else %}0{% endif %}%">
+                                        {{ task.status|upper }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {% if task.status == 'in_progress' %}
+                                <button class="btn btn-success w-100 mt-3" data-bs-toggle="modal" data-bs-target="#completeModal{{ task.id }}">
+                                    <i class="fas fa-check-circle me-2"></i>Mark as Complete
+                                </button>
+                            {% endif %}
+                            
+                            {% if task.completed_image_path %}
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-outline-success w-100" onclick="viewImage('{{ url_for('static', filename=task.completed_image_path) }}')">
+                                        <i class="fas fa-check-double me-1"></i>View Completion Proof
+                                    </button>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer text-muted">
+                            <small>
+                                <i class="fas fa-calendar me-1"></i>
+                                Accepted: {{ task.started_at.strftime('%Y-%m-%d %H:%M') if task.started_at else 'Not yet' }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                {% include 'complete_modal.html' %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card text-center">
+            <div class="card-body py-5">
+                <i class="fas fa-tasks fa-4x text-muted mb-3"></i>
+                <h4>No Tasks Assigned</h4>
+                <p>You haven't accepted any tasks yet. Check available tasks in your dashboard!</p>
+                <a href="{{ url_for('volunteer_dashboard') }}" class="btn btn-primary">
+                    <i class="fas fa-arrow-left me-2"></i>Go to Dashboard
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Global Image Modal -->
+<div class="modal fade" id="globalImageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Image Viewer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="globalModalImage" src="" class="img-fluid" style="max-height: 70vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewImage(src) {
+    document.getElementById('globalModalImage').src = src;
+    new bootstrap.Modal(document.getElementById('globalImageModal')).show();
+}
+</script>
+{% endblock %}

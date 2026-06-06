@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row min-vh-80 align-items-center">
+        <div class="col-lg-6 text-white">
+            <h1 class="display-3 fw-bold mb-4">Smart City Monitoring System</h1>
+            <p class="lead mb-4">Revolutionizing urban living with real-time monitoring, AI-powered predictions, and community-driven solutions.</p>
+            <div class="d-flex gap-3">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Get Started</a>
+                <a href="{{ url_for('weather') }}" class="btn btn-outline-light btn-lg">View Weather</a>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card h-100 text-center">
+                        <div class="card-body">
+                            <i class="fas fa-cloud-sun fa-3x text-success mb-3"></i>
+                            <h5>Weather Monitoring</h5>
+                            <p>Real-time weather updates and forecasts</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 text-center">
+                        <div class="card-body">
+                            <i class="fas fa-leaf fa-3x text-success mb-3"></i>
+                            <h5>Air Quality</h5>
+                            <p>AI-powered air quality predictions</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 text-center">
+                        <div class="card-body">
+                            <i class="fas fa-trash-alt fa-3x text-success mb-3"></i>
+                            <h5>Smart Waste</h5>
+                            <p>Efficient garbage collection monitoring</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 text-center">
+                        <div class="card-body">
+                            <i class="fas fa-users fa-3x text-success mb-3"></i>
+                            <h5>Community Driven</h5>
+                            <p>Report issues and earn credits</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-5">
+        <div class="col-12 text-center text-white">
+            <h3>Trusted by citizens across the city</h3>
+            <div class="d-flex justify-content-center gap-5 mt-3">
+                <div>
+                    <h2 class="display-4">1000+</h2>
+                    <p>Issues Resolved</p>
+                </div>
+                <div>
+                    <h2 class="display-4">500+</h2>
+                    <p>Active Volunteers</p>
+                </div>
+                <div>
+                    <h2 class="display-4">98%</h2>
+                    <p>Satisfaction Rate</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

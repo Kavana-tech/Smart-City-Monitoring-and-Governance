@@ -1,0 +1,51 @@
+<!-- Complete Task Modal -->
+<div class="modal fade" id="completeModal{{ task.id }}">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Complete Task: {{ task.title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('complete_task', issue_id=task.id) }}" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="alert alert-success">
+                        <i class="fas fa-coins me-2"></i>
+                        <strong>Reward:</strong> 
+                        {% if task.priority == 'high' %}50{% elif task.priority == 'medium' %}30{% else %}20{% endif %} credits
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Upload Completion Photo *</label>
+                        <input type="file" name="image" class="form-control" accept="image/*" required 
+                               onchange="previewCompleteImage(this, {{ task.id }})">
+                        <div id="completePreview{{ task.id }}" class="mt-2"></div>
+                        <small class="text-muted">Take a photo showing the completed work</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Additional Comments (Optional)</label>
+                        <textarea name="comments" class="form-control" rows="2" 
+                                  placeholder="Any additional notes about the completion..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Submit Completion</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function previewCompleteImage(input, taskId) {
+    const preview = document.getElementById(`completePreview${taskId}`);
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = `<img src="${e.target.result}" class="img-fluid rounded" style="max-height: 150px;">`;
+        }
+        reader.readAsDataURL(input.files[0]);
+    } else {
+        preview.innerHTML = '';
+    }
+}
+</script>

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Weather Monitoring{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-5 text-white">Weather Monitoring</h1>
+            <p class="text-white">Real-time weather updates for your city</p>
+        </div>
+    </div>
+    
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('weather') }}" class="d-flex">
+                        <input type="text" name="city" class="form-control me-2" placeholder="Enter city name" value="{{ search_city }}">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Search
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if weather.error %}
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            {{ weather.error }}
+        </div>
+    {% elif weather %}
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h2 class="mb-3">{{ weather.city }}, {{ weather.country }}</h2>
+                        <div class="display-1 mb-3">
+                            {{ weather.icon }} {{ weather.temperature }}°C
+                        </div>
+                        <h4>{{ weather.condition }}</h4>
+                        <p class="text-muted">
+                            <i class="fas fa-wind me-2"></i>Wind Speed: {{ weather.wind_speed }} km/h
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">5-Day Forecast</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if weather.daily %}
+                            <div class="row">
+                                {% for i in range(5) %}
+                                    <div class="col text-center mb-3">
+                                        <div class="p-2">
+                                            <strong>{{ weather.daily.time[i][5:10] }}</strong><br>
+                                            <div class="display-6">🌡️</div>
+                                            <div>{{ weather.daily.temperature_2m_max[i] }}°</div>
+                                            <small>{{ weather.daily.temperature_2m_min[i] }}°</small>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle text-info me-2"></i>
+                    Weather Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center p-3">
+                            <i class="fas fa-temperature-high fa-2x text-danger mb-2"></i>
+                            <h6>Temperature</h6>
+                            <p>Current: {{ weather.temperature }}°C</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3">
+                            <i class="fas fa-tint fa-2x text-primary mb-2"></i>
+                            <h6>Humidity</h6>
+                            <p>Loading...</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3">
+                            <i class="fas fa-eye fa-2x text-success mb-2"></i>
+                            <h6>Visibility</h6>
+                            <p>10 km</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

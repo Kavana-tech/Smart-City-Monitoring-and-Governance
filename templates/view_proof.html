@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}View Proof - Issue #{{ issue.id }}{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-image text-success me-2"></i>
+                        Issue #{{ issue.id }} - Proof Documents
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Issue Details -->
+                    <div class="alert alert-info">
+                        <h5>{{ issue.title }}</h5>
+                        <p class="mb-0">{{ issue.description }}</p>
+                        <small class="text-muted">
+                            Status: 
+                            <span class="badge {% if issue.status == 'completed' %}bg-success{% elif issue.status == 'in_progress' %}bg-info{% else %}bg-warning{% endif %}">
+                                {{ issue.status }}
+                            </span>
+                        </small>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- User Uploaded Image -->
+                        {% if issue.image_path %}
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header bg-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-user text-primary me-2"></i>
+                                        User's Report Photo
+                                    </h6>
+                                </div>
+                                <div class="card-body text-center">
+                                    <img src="{{ url_for('static', filename=issue.image_path) }}" 
+                                         class="img-fluid rounded" 
+                                         style="max-height: 200px; cursor: pointer;"
+                                         onclick="openModal(this.src)"
+                                         alt="User proof">
+                                    <div class="mt-2">
+                                        <small class="text-muted">Uploaded by: {{ issue.user.username }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Admin Approved Image -->
+                        {% if issue.admin_image_path %}
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header bg-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-check-circle text-success me-2"></i>
+                                        Admin Verification
+                                    </h6>
+                                </div>
+                                <div class="card-body text-center">
+                                    <img src="{{ url_for('static', filename=issue.admin_image_path) }}" 
+                                         class="img-fluid rounded" 
+                                         style="max-height: 200px; cursor: pointer;"
+                                         onclick="openModal(this.src)"
+                                         alt="Admin proof">
+                                    <div class="mt-2">
+                                        <small class="text-muted">Verified by Admin</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Completed Task Image -->
+                        {% if issue.completed_image_path %}
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header bg-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-trophy text-warning me-2"></i>
+                                        Completion Proof
+                                    </h6>
+                                </div>
+                                <div class="card-body text-center">
+                                    <img src="{{ url_for('static', filename=issue.completed_image_path) }}" 
+                                         class="img-fluid rounded" 
+                                         style="max-height: 200px; cursor: pointer;"
+                                         onclick="openModal(this.src)"
+                                         alt="Completion proof">
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            Completed by: {{ issue.volunteer.username if issue.volunteer else 'N/A' }}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Blockchain Info -->
+                    {% if issue.blockchain_hash %}
+                    <div class="alert alert-dark mt-3">
+                        <i class="fas fa-link me-2"></i>
+                        <strong>Blockchain Hash:</strong>
+                        <code class="user-select-all">{{ issue.blockchain_hash }}</code>
+                        <br>
+                        <small class="text-muted">This hash verifies the authenticity of this issue</small>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Issue Timeline -->
+                    <div class="mt-4">
+                        <h6><i class="fas fa-history me-2"></i>Issue Timeline</h6>
+                        <ul class="list-group">
+                            <li class="list-group-item">
+                                <i class="fas fa-plus-circle text-success me-2"></i>
+                                Reported: {{ issue.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </li>
+                            {% if issue.approved_at %}
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-primary me-2"></i>
+                                Approved: {{ issue.approved_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </li>
+                            {% endif %}
+                            {% if issue.started_at %}
+                            <li class="list-group-item">
+                                <i class="fas fa-play-circle text-info me-2"></i>
+                                Started: {{ issue.started_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </li>
+                            {% endif %}
+                            {% if issue.completed_at %}
+                            <li class="list-group-item">
+                                <i class="fas fa-flag-checkered text-success me-2"></i>
+                                Completed: {{ issue.completed_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                    <a href="{{ url_for('blockchain_view') }}" class="btn btn-info">
+                        <i class="fas fa-link me-2"></i>View Blockchain
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div class="modal fade" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Proof Image</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="modalImage" src="" class="img-fluid">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function openModal(imageSrc) {
+    document.getElementById('modalImage').src = imageSrc;
+    new bootstrap.Modal(document.getElementById('imageModal')).show();
+}
+</script>
+{% endblock %}

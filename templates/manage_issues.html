@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Manage Issues{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="smart-title mb-1"><i class="fas fa-cog me-2"></i>Manage Issues</h1>
+    <p class="smart-subtitle mb-0">Review priority, status, location, and blockchain proof for every report.</p>
+  </div>
+  <a class="btn btn-info text-white rounded-pill px-4" href="{{ url_for('analytics') }}"><i class="fas fa-chart-line me-2"></i>Analytics</a>
+</div>
+
+<div class="row">
+{% for issue in issues %}
+  <div class="col-lg-4 col-md-6 mb-4">
+    <div class="card issue-card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <small class="text-muted">Issue #{{ issue.id }}</small>
+            <h5 class="mb-1">{{ issue.title[:55] }}{% if issue.title|length > 55 %}...{% endif %}</h5>
+          </div>
+          <span class="priority-badge {% if issue.priority == 'high' %}priority-high{% elif issue.priority == 'medium' %}priority-medium{% else %}priority-low{% endif %}">{{ issue.priority|upper }}</span>
+        </div>
+        {% if issue.image_path %}
+          <img src="{{ url_for('static', filename=issue.image_path) }}" class="issue-thumb mb-3">
+        {% else %}
+          <div class="issue-thumb mb-3 d-flex align-items-center justify-content-center text-muted"><i class="fas fa-image fa-2x"></i></div>
+        {% endif %}
+        <p class="small text-muted mb-2"><i class="fas fa-user me-1"></i>{{ issue.user.username }} &nbsp; <i class="fas fa-calendar me-1"></i>{{ issue.created_at.strftime('%Y-%m-%d') }}</p>
+        <p class="small mb-2"><i class="fas fa-map-marker-alt text-danger me-1"></i>{{ issue.location[:80] }}</p>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="status-badge status-{{ issue.status }}">{{ issue.status|replace('_',' ')|upper }}</span>
+          <form method="POST" action="{{ url_for('update_priority', issue_id=issue.id) }}">
+            <select name="priority" onchange="this.form.submit()" class="form-select form-select-sm">
+              <option value="low" {% if issue.priority == 'low' %}selected{% endif %}>Low</option>
+              <option value="medium" {% if issue.priority == 'medium' %}selected{% endif %}>Medium</option>
+              <option value="high" {% if issue.priority == 'high' %}selected{% endif %}>High</option>
+            </select>
+          </form>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-info flex-fill" onclick="viewIssue({{ issue.id }})"><i class="fas fa-eye me-1"></i>Details</button>
+          <a class="btn btn-sm btn-outline-dark flex-fill" href="{{ url_for('view_proof', issue_id=issue.id) }}"><i class="fas fa-link me-1"></i>Proof</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="col-12"><div class="card text-center p-5"><i class="fas fa-inbox fa-3x text-muted mb-3"></i><h4>No issues found</h4></div></div>
+{% endfor %}
+</div>
+<script>
+function viewIssue(issueId){fetch('/api/issues/'+issueId).then(r=>r.json()).then(i=>showToast(`#${i.id} ${i.title} — ${i.status}`, 'success'));}
+</script>
+{% endblock %}

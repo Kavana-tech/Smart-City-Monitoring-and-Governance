@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-5 text-white">Notifications</h1>
+            <p class="text-white">Stay updated with your activity</p>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">
+                <i class="fas fa-bell text-warning me-2"></i>
+                All Notifications
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if notifications %}
+                <div class="list-group">
+                    {% for notification in notifications %}
+                        <div class="list-group-item {% if not notification.is_read %}list-group-item-warning{% endif %}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-{% if notification.type == 'new_issue' %}flag{% elif notification.type == 'issue_approved' %}check-circle{% elif notification.type == 'urgent_task' %}exclamation-triangle{% elif notification.type == 'task_started' %}play-circle{% elif notification.type == 'issue_completed' %}check-double{% else %}info-circle{% endif %} 
+                                       {% if notification.type == 'urgent_task' %}text-danger{% else %}text-success{% endif %} me-2"></i>
+                                    {{ notification.message }}
+                                </div>
+                                <small class="text-muted">{{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted text-center mb-0">No notifications yet</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

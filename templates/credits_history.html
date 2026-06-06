@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Credits History{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-5 text-white">Credits History</h1>
+            <p class="text-white">Track your earnings and transactions</p>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">
+                <i class="fas fa-coins text-success me-2"></i>
+                Transaction History
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if transactions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in transactions %}
+                            <tr>
+                                <td>{{ transaction.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <span class="badge {% if transaction.type == 'earned' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ transaction.type|upper }}
+                                    </span>
+                                </td>
+                                <td class="{% if transaction.type == 'earned' %}text-success{% else %}text-danger{% endif %} fw-bold">
+                                    {% if transaction.type == 'earned' %}+{% else %}-{% endif %}{{ transaction.amount }}
+                                </td>
+                                <td>{{ transaction.description }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted text-center mb-0">No transactions yet</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <h6>How to Earn Credits:</h6>
+            <ul>
+                <li>Complete high priority tasks: 50 credits</li>
+                <li>Complete medium priority tasks: 30 credits</li>
+                <li>Complete low priority tasks: 20 credits</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

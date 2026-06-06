@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Smart City Monitoring - {% block title %}{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=1600') center/cover no-repeat;
+            opacity: 0.1;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .navbar {
+            background: rgba(46, 125, 50, 0.95) !important;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #fff !important;
+        }
+        
+        .nav-link {
+            color: rgba(255,255,255,0.9) !important;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .nav-link:hover {
+            color: #fff !important;
+            transform: translateY(-2px);
+        }
+        
+        .container {
+            padding: 20px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            background: rgba(255,255,255,0.95);
+            transition: box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+        
+        /* Remove transform animation that causes shaking */
+        .btn-primary {
+            background: linear-gradient(135deg, #4caf50, #2e7d32);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 25px;
+            font-weight: 600;
+            transition: background 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #43a047, #1b5e20);
+            transform: none;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #66bb6a, #43a047);
+            border: none;
+            border-radius: 25px;
+        }
+        
+        .btn-success:hover {
+            transform: none;
+        }
+        
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+        
+        .badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        
+        .footer {
+            background: rgba(46, 125, 50, 0.95);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 50px;
+        }
+        
+        .language-selector {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        .language-selector select {
+            border-radius: 20px;
+            padding: 8px 15px;
+            border: 2px solid #4caf50;
+            background: white;
+            font-weight: 500;
+        }
+        
+        /* Remove fade-in animation that causes issues */
+        .stats-card {
+            background: linear-gradient(135deg, #4caf50, #2e7d32);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: none;
+        }
+        
+        .stats-card h3 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .notification-badge {
+            position: relative;
+        }
+        
+        .notification-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ff5722;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        /* Fix image loading */
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+        
+        /* Fix modal issues */
+        .modal {
+            background-color: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            border-radius: 15px;
+        }
+        
+        /* Prevent body scroll when modal is open */
+        body.modal-open {
+            overflow: hidden;
+        }
+        
+        /* Fix form input issues */
+        input, select, textarea {
+            transition: none;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #4caf50;
+            box-shadow: 0 0 0 0.2rem rgba(76, 175, 80, 0.25);
+        }
+        
+        /* Remove any hover transforms that cause shaking */
+        .card, button, a {
+            transform: none !important;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-city me-2"></i>SmartCity
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if session.user_id %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('dashboard') }}">
+                                <i class="fas fa-tachometer-alt"></i> Dashboard
+                            </a>
+                        </li>
+                        {% if session.role == 'user' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('report_traffic') }}">
+                                    <i class="fas fa-car"></i> Traffic
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('report_garbage') }}">
+                                    <i class="fas fa-trash-alt"></i> Garbage
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('my_issues') }}">
+                                    <i class="fas fa-tasks"></i> My Issues
+                                </a>
+                            </li>
+                        {% endif %}
+                        {% if session.role == 'volunteer' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('volunteer_tasks') }}">
+                                    <i class="fas fa-clipboard-list"></i> My Tasks
+                                </a>
+                            </li>
+                        {% endif %}
+                        {% if session.role == 'admin' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('manage_issues') }}">
+                                    <i class="fas fa-cog"></i> Manage Issues
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('analytics') }}">
+                                    <i class="fas fa-chart-pie"></i> Analytics
+                                </a>
+                            </li>
+                        {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('city_map') }}">
+                                <i class="fas fa-map-location-dot"></i> Map
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('air_quality') }}">
+                                <i class="fas fa-leaf"></i> Air Quality
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('leaderboard') }}">
+                                <i class="fas fa-trophy"></i> Leaderboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('blockchain_view') }}">
+                                <i class="fas fa-link"></i> Blockchain
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('about') }}">
+                                <i class="fas fa-info-circle"></i> About
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link notification-badge" href="{{ url_for('notifications') }}">
+                                <i class="fas fa-bell"></i>
+                                <span class="notification-count" id="notificationCount">0</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('credits_history') }}">
+                                <i class="fas fa-coins"></i> Credits: {{ session.credits }}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('logout') }}">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('weather') }}">
+                                <i class="fas fa-cloud-sun"></i> Weather
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('air_quality') }}">
+                                <i class="fas fa-leaf"></i> Air Quality
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('about') }}">
+                                <i class="fas fa-info-circle"></i> About
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('login') }}">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('register') }}">
+                                <i class="fas fa-user-plus"></i> Register
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </div>
+
+    <div class="language-selector">
+        <select id="languageSelect" class="form-select form-select-sm">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+        </select>
+    </div>
+
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme"><i class="fas fa-moon"></i></button>
+    <div class="toast-container" id="toastContainer"></div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Smart City Monitoring System. All rights reserved.</p>
+            <p>Building Smarter Cities Together</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Fetch notification count
+        function updateNotificationCount() {
+            {% if session.user_id %}
+            fetch('{{ url_for("notifications_count") }}')
+                .then(response => response.json())
+                .then(data => {
+                    const countElement = document.getElementById('notificationCount');
+                    if (countElement) {
+                        countElement.textContent = data.count;
+                        countElement.style.display = data.count > 0 ? 'inline-block' : 'none';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            {% endif %}
+        }
+        
+        // Initialize
+        {% if session.user_id %}
+        updateNotificationCount();
+        setInterval(updateNotificationCount, 30000);
+        {% endif %}
+        
+        // Language translation (simplified)
+        document.getElementById('languageSelect')?.addEventListener('change', function() {
+            const lang = this.value;
+            if (lang !== 'en') {
+                // Simple translation alert for demo
+                alert(`Language changed to ${lang}. Full translation would apply here.`);
+            }
+        });
+    </script>
+
+    <script>
+        function showToast(message, type='success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const icon = type === 'danger' ? 'fa-circle-exclamation' : type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-check';
+            const toast = document.createElement('div');
+            toast.className = 'custom-toast';
+            toast.innerHTML = `<i class="fas ${icon} me-2 text-${type}"></i>${message}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+        document.querySelectorAll('.alert').forEach(a => {
+            const msg = a.innerText.trim();
+            if (msg) showToast(msg, a.classList.contains('alert-danger') ? 'danger' : a.classList.contains('alert-warning') ? 'warning' : 'success');
+        });
+        const themeToggle = document.getElementById('themeToggle');
+        const savedTheme = localStorage.getItem('smartcity-theme');
+        if (savedTheme === 'light') document.body.classList.add('light-theme');
+        themeToggle?.addEventListener('click', () => {
+            document.body.classList.toggle('light-theme');
+            localStorage.setItem('smartcity-theme', document.body.classList.contains('light-theme') ? 'light' : 'dark');
+            themeToggle.innerHTML = document.body.classList.contains('light-theme') ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

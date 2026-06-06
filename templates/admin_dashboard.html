@@ -1,0 +1,702 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Welcome Section with Stats Overview -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div>
+                    <h1 class="display-5 fw-bold text-white mb-2">Admin Dashboard</h1>
+                    <p class="text-white-50 mb-0">Welcome back, {{ user.username }}! Here's what's happening in your city today.</p>
+                </div>
+                <div class="mt-3 mt-sm-0">
+                    <a href="{{ url_for('analytics') }}" class="btn btn-light">
+                        <i class="fas fa-chart-line me-2"></i>View Analytics
+                    </a>
+                    <a href="{{ url_for('manage_issues') }}" class="btn btn-outline-light ms-2">
+                        <i class="fas fa-tasks me-2"></i>Manage All Issues
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards with Enhanced Design -->
+    <div class="row mb-4 g-3">
+        <div class="col-md-6 col-xl-3">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50 mb-2">Total Users</h6>
+                        <h3 class="text-white mb-0">{{ stats.total_users }}</h3>
+                        <small class="text-white-50">Active citizens</small>
+                    </div>
+                    <div class="stats-icon">
+                        <i class="fas fa-users fa-3x text-white opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50 mb-2">Total Issues</h6>
+                        <h3 class="text-white mb-0">{{ stats.total_issues }}</h3>
+                        <small class="text-white-50">All time reports</small>
+                    </div>
+                    <div class="stats-icon">
+                        <i class="fas fa-exclamation-triangle fa-3x text-white opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50 mb-2">Pending Review</h6>
+                        <h3 class="text-white mb-0">{{ stats.pending_issues }}</h3>
+                        <small class="text-white-50">Awaiting approval</small>
+                    </div>
+                    <div class="stats-icon">
+                        <i class="fas fa-clock fa-3x text-white opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50 mb-2">Completed Issues</h6>
+                        <h3 class="text-white mb-0">{{ stats.completed_issues }}</h3>
+                        <small class="text-white-50">Successfully resolved</small>
+                    </div>
+                    <div class="stats-icon">
+                        <i class="fas fa-check-circle fa-3x text-white opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second Row Stats -->
+    <div class="row mb-4 g-3">
+        <div class="col-md-6 col-xl-4">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50 mb-2">Volunteers</h6>
+                        <h3 class="text-white mb-0">{{ stats.total_volunteers }}</h3>
+                        <small class="text-white-50">Active volunteers</small>
+                    </div>
+                    <div class="stats-icon">
+                        <i class="fas fa-hand-peace fa-3x text-white opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-dark-50 mb-2">In Progress</h6>
+                        <h3 class="text-dark mb-0">{{ stats.in_progress }}</h3>
+                        <small class="text-dark-50">Tasks being worked on</small>
+                    </div>
+                    <div class="stats-icon">
+                        <i class="fas fa-spinner fa-3x text-dark opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <div class="stats-card-modern" style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-dark-50 mb-2">Resolution Rate</h6>
+                        <h3 class="text-dark mb-0">
+                            {% if stats.total_issues > 0 %}
+                                {{ ((stats.completed_issues / stats.total_issues) * 100)|round|int }}%
+                            {% else %}
+                                0%
+                            {% endif %}
+                        </h3>
+                        <small class="text-dark-50">Success rate</small>
+                    </div>
+                    <div class="stats-icon">
+                        <i class="fas fa-chart-line fa-3x text-dark opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Issues for Review with Enhanced UI -->
+    <div class="card-modern mb-4">
+        <div class="card-header-modern">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">
+                    <i class="fas fa-hourglass-half text-warning me-2"></i>
+                    Pending Issues Review
+                </h5>
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-2">{{ pending_issues|length }} pending</span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if pending_issues %}
+                <div class="table-responsive">
+                    <table class="table table-hover-modern mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="border-0">ID</th>
+                                <th class="border-0">Title</th>
+                                <th class="border-0">User</th>
+                                <th class="border-0">Priority</th>
+                                <th class="border-0">Location</th>
+                                <th class="border-0">Reported</th>
+                                <th class="border-0 text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for issue in pending_issues %}
+                            <tr class="issue-row">
+                                <td class="fw-bold text-primary">#{{ issue.id }}</td>
+                                <td>
+                                    <span class="issue-title">{{ issue.title[:40] }}{% if issue.title|length > 40 %}...{% endif %}</span>
+                                    {% if issue.priority == 'high' %}
+                                        <span class="badge bg-danger ms-2">URGENT</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar-sm bg-primary text-white rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                            {{ issue.user.username[0]|upper }}
+                                        </div>
+                                        {{ issue.user.username }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="priority-badge priority-{{ issue.priority }}">
+                                        <i class="fas {% if issue.priority == 'high' %}fa-arrow-up{% elif issue.priority == 'medium' %}fa-minus{% else %}fa-arrow-down{% endif %} me-1"></i>
+                                        {{ issue.priority|upper }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <i class="fas fa-map-marker-alt text-muted me-1"></i>
+                                    {{ issue.location[:30] }}
+                                </td>
+                                <td>
+                                    <i class="far fa-calendar-alt text-muted me-1"></i>
+                                    {{ issue.created_at.strftime('%Y-%m-%d') }}
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#reviewModal{{ issue.id }}">
+                                        <i class="fas fa-clipboard-list me-1"></i> Review
+                                    </button>
+                                </td>
+                            </tr>
+                            
+                            <!-- Enhanced Review Modal -->
+                            <div class="modal fade" id="reviewModal{{ issue.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                    <div class="modal-content border-0 shadow-lg">
+                                        <div class="modal-header bg-gradient-success text-white">
+                                            <h5 class="modal-title fw-bold">
+                                                <i class="fas fa-check-circle me-2"></i>Review Issue #{{ issue.id }}
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="POST" action="{{ url_for('approve_issue', issue_id=issue.id) }}" enctype="multipart/form-data">
+                                            <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+                                                <div class="mb-4">
+                                                    <h4 class="text-dark">{{ issue.title }}</h4>
+                                                    <div class="mt-3 p-3 bg-light rounded">
+                                                        <p class="mb-1"><strong><i class="fas fa-align-left me-2"></i>Description:</strong></p>
+                                                        <p class="text-muted mb-0">{{ issue.description }}</p>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <div class="info-card p-3 bg-light rounded">
+                                                            <i class="fas fa-map-marked-alt text-primary me-2"></i>
+                                                            <strong>Location</strong>
+                                                            <p class="mb-0 text-muted">{{ issue.location }}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="info-card p-3 bg-light rounded">
+                                                            <i class="fas fa-tag text-primary me-2"></i>
+                                                            <strong>Priority Level</strong>
+                                                            <select name="priority" class="form-select form-select-sm mt-2">
+                                                                <option value="low" {% if issue.priority == 'low' %}selected{% endif %}>🟢 Low</option>
+                                                                <option value="medium" {% if issue.priority == 'medium' %}selected{% endif %}>🟡 Medium</option>
+                                                                <option value="high" {% if issue.priority == 'high' %}selected{% endif %}>🔴 High</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                {% if issue.image_path %}
+                                                <div class="mb-4">
+                                                    <label class="fw-bold"><i class="fas fa-image me-2"></i>User Submitted Image:</label>
+                                                    <div class="mt-2">
+                                                        <img src="{{ url_for('static', filename=issue.image_path) }}" class="img-fluid rounded shadow-sm" style="max-height: 250px; cursor: pointer;" onclick="window.open(this.src)">
+                                                    </div>
+                                                </div>
+                                                {% endif %}
+                                                
+                                                <div class="mb-3">
+                                                    <label class="fw-bold"><i class="fas fa-camera me-2"></i>Verification Photo (Optional):</label>
+                                                    <input type="file" name="image" class="form-control mt-2" accept="image/*">
+                                                    <small class="text-muted">Upload a photo to verify the issue</small>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="submit" name="action" value="reject" class="btn btn-outline-danger px-4">
+                                                    <i class="fas fa-times me-2"></i>Reject
+                                                </button>
+                                                <button type="submit" name="action" value="approve" class="btn btn-success px-4">
+                                                    <i class="fas fa-check me-2"></i>Approve
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                    <p class="text-muted mb-0">All caught up! No pending issues to review.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Recent Issues with Enhanced Design -->
+    <div class="card-modern">
+        <div class="card-header-modern">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <h5 class="mb-0 fw-bold">
+                    <i class="fas fa-list-alt text-success me-2"></i>
+                    Recent Issues Activity
+                </h5>
+                <div class="mt-2 mt-sm-0">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-outline-secondary active filter-btn" data-filter="all">All</button>
+                        <button class="btn btn-outline-secondary filter-btn" data-filter="pending">Pending</button>
+                        <button class="btn btn-outline-secondary filter-btn" data-filter="approved">Approved</button>
+                        <button class="btn btn-outline-secondary filter-btn" data-filter="completed">Completed</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover-modern mb-0" id="issuesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="border-0">ID</th>
+                            <th class="border-0">Title</th>
+                            <th class="border-0">User</th>
+                            <th class="border-0">Volunteer</th>
+                            <th class="border-0">Priority</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0">Created</th>
+                            <th class="border-0 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for issue in all_issues %}
+                        <tr class="issue-row" data-status="{{ issue.status }}">
+                            <td class="fw-bold text-primary">#{{ issue.id }}</td>
+                            <td>
+                                <span class="issue-title">{{ issue.title[:30] }}</span>
+                                {% if issue.priority == 'high' %}
+                                    <span class="badge bg-danger ms-2">URGENT</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="user-avatar-sm bg-secondary text-white rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                        {{ issue.user.username[0]|upper }}
+                                    </div>
+                                    {{ issue.user.username }}
+                                </div>
+                            </td>
+                            <td>
+                                {% if issue.volunteer %}
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar-sm bg-info text-white rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                            {{ issue.volunteer.username[0]|upper }}
+                                        </div>
+                                        {{ issue.volunteer.username }}
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('update_priority', issue_id=issue.id) }}" style="display: inline;">
+                                    <select name="priority" onchange="this.form.submit()" class="priority-select form-select form-select-sm">
+                                        <option value="low" {% if issue.priority == 'low' %}selected{% endif %}>🟢 Low</option>
+                                        <option value="medium" {% if issue.priority == 'medium' %}selected{% endif %}>🟡 Medium</option>
+                                        <option value="high" {% if issue.priority == 'high' %}selected{% endif %}>🔴 High</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ issue.status }}">
+                                    <i class="fas {% if issue.status == 'completed' %}fa-check-circle{% elif issue.status == 'in_progress' %}fa-spinner fa-pulse{% elif issue.status == 'approved' %}fa-thumbs-up{% elif issue.status == 'pending' %}fa-clock{% else %}fa-times-circle{% endif %} me-1"></i>
+                                    {{ issue.status|replace('_', ' ')|title }}
+                                </span>
+                            </td>
+                            <td>
+                                <i class="far fa-calendar-alt text-muted me-1"></i>
+                                {{ issue.created_at.strftime('%Y-%m-%d') }}
+                            </td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-info rounded-circle view-detail-btn" data-bs-toggle="modal" data-bs-target="#viewModal{{ issue.id }}" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        
+                        <!-- Enhanced View Details Modal -->
+                        <div class="modal fade" id="viewModal{{ issue.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                <div class="modal-content border-0 shadow-lg">
+                                    <div class="modal-header bg-gradient-info text-white">
+                                        <h5 class="modal-title fw-bold">
+                                            <i class="fas fa-info-circle me-2"></i>Issue #{{ issue.id }} Details
+                                        </h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+                                        <div class="mb-4">
+                                            <h3 class="text-dark">{{ issue.title }}</h3>
+                                            <hr>
+                                        </div>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <div class="detail-card p-3 bg-light rounded">
+                                                    <i class="fas fa-align-left text-info me-2"></i>
+                                                    <strong>Description</strong>
+                                                    <p class="mt-2 text-muted mb-0">{{ issue.description }}</p>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="detail-card p-3 bg-light rounded">
+                                                    <i class="fas fa-map-marker-alt text-danger me-2"></i>
+                                                    <strong>Location</strong>
+                                                    <p class="mt-2 text-muted mb-0">{{ issue.location }}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-md-4">
+                                                <div class="detail-card p-3 bg-light rounded text-center">
+                                                    <i class="fas fa-flag-checkered text-warning mb-2 d-block"></i>
+                                                    <strong>Priority</strong>
+                                                    <p class="mt-1 mb-0">
+                                                        <span class="badge {% if issue.priority == 'high' %}bg-danger{% elif issue.priority == 'medium' %}bg-warning{% else %}bg-success{% endif %} px-3 py-1">
+                                                            {{ issue.priority|upper }}
+                                                        </span>
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="detail-card p-3 bg-light rounded text-center">
+                                                    <i class="fas fa-chart-line text-primary mb-2 d-block"></i>
+                                                    <strong>Status</strong>
+                                                    <p class="mt-1 mb-0">
+                                                        <span class="status-badge status-{{ issue.status }} px-3 py-1">
+                                                            {{ issue.status|replace('_', ' ')|title }}
+                                                        </span>
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="detail-card p-3 bg-light rounded text-center">
+                                                    <i class="fas fa-user text-secondary mb-2 d-block"></i>
+                                                    <strong>Reported By</strong>
+                                                    <p class="mt-1 mb-0">{{ issue.user.username }}</p>
+                                                    <small class="text-muted">{{ issue.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {% if issue.volunteer %}
+                                        <div class="alert alert-success">
+                                            <i class="fas fa-user-check me-2"></i>
+                                            <strong>Assigned to:</strong> {{ issue.volunteer.username }}
+                                            {% if issue.started_at %} (Started: {{ issue.started_at.strftime('%Y-%m-%d %H:%M') }}){% endif %}
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if issue.image_path %}
+                                        <div class="mb-3">
+                                            <label class="fw-bold"><i class="fas fa-image me-2"></i>Attached Image:</label>
+                                            <div class="mt-2">
+                                                <img src="{{ url_for('static', filename=issue.image_path) }}" class="img-fluid rounded shadow-sm" style="max-height: 250px; cursor: pointer;" onclick="window.open(this.src)">
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if issue.completed_image_path %}
+                                        <div class="mb-3">
+                                            <label class="fw-bold"><i class="fas fa-check-circle text-success me-2"></i>Completion Proof:</label>
+                                            <div class="mt-2">
+                                                <img src="{{ url_for('static', filename=issue.completed_image_path) }}" class="img-fluid rounded shadow-sm" style="max-height: 250px; cursor: pointer;" onclick="window.open(this.src)">
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if issue.blockchain_hash %}
+                                        <div class="alert alert-dark mt-3">
+                                            <i class="fas fa-link me-2"></i>
+                                            <strong>Blockchain Hash:</strong>
+                                            <code class="text-break small">{{ issue.blockchain_hash[:50] }}...</code>
+                                            <a href="{{ url_for('blockchain_view') }}" class="ms-2 text-decoration-none">View on Blockchain</a>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Enhanced Card Styles */
+    .card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .card-modern:hover {
+        box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+    }
+    
+    .card-header-modern {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 2px solid #f0f2f5;
+        background: white;
+    }
+    
+    /* Stats Cards */
+    .stats-card-modern {
+        padding: 1.25rem;
+        border-radius: 20px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .stats-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    }
+    
+    .stats-icon {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* Table Styles */
+    .table-hover-modern tbody tr {
+        transition: all 0.2s ease;
+        border-bottom: 1px solid #f0f2f5;
+    }
+    
+    .table-hover-modern tbody tr:hover {
+        background: #f8f9ff;
+        transform: scale(1.01);
+    }
+    
+    .issue-title {
+        font-weight: 500;
+        color: #2c3e50;
+    }
+    
+    /* Priority Badges */
+    .priority-badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    
+    .priority-high {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+    
+    .priority-medium {
+        background: #fef3c7;
+        color: #d97706;
+    }
+    
+    .priority-low {
+        background: #d1fae5;
+        color: #059669;
+    }
+    
+    /* Status Badges */
+    .status-badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    
+    .status-completed {
+        background: #d1fae5;
+        color: #059669;
+    }
+    
+    .status-in_progress {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+    
+    .status-approved {
+        background: #fef3c7;
+        color: #d97706;
+    }
+    
+    .status-pending {
+        background: #fed7aa;
+        color: #ea580c;
+    }
+    
+    /* User Avatar */
+    .user-avatar-sm {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    
+    /* Priority Select */
+    .priority-select {
+        width: 100px;
+        font-size: 0.75rem;
+        border-radius: 20px;
+        cursor: pointer;
+    }
+    
+    /* Gradient Backgrounds */
+    .bg-gradient-success {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+    
+    .bg-gradient-info {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    }
+    
+    /* Filter Buttons */
+    .filter-btn {
+        transition: all 0.2s ease;
+    }
+    
+    .filter-btn.active {
+        background: #3b82f6;
+        color: white;
+        border-color: #3b82f6;
+    }
+    
+    /* View Detail Button */
+    .view-detail-btn {
+        transition: all 0.2s ease;
+    }
+    
+    .view-detail-btn:hover {
+        background: #3b82f6;
+        color: white;
+        transform: scale(1.1);
+    }
+    
+    /* Modal Enhancements */
+    .detail-card {
+        transition: all 0.2s ease;
+    }
+    
+    .detail-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .stats-card-modern {
+            margin-bottom: 1rem;
+        }
+        
+        .table-responsive {
+            font-size: 0.85rem;
+        }
+        
+        .priority-select {
+            width: 80px;
+            font-size: 0.7rem;
+        }
+        
+        .status-badge, .priority-badge {
+            font-size: 0.7rem;
+            padding: 3px 8px;
+        }
+    }
+</style>
+
+<script>
+    // Filter functionality for recent issues
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Update active state
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            const filter = this.getAttribute('data-filter');
+            const rows = document.querySelectorAll('#issuesTable tbody tr');
+            
+            rows.forEach(row => {
+                if (filter === 'all' || row.getAttribute('data-status') === filter) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

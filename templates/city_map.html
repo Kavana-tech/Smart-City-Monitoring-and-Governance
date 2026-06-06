@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}City Issue Map{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="smart-title mb-1"><i class="fas fa-map-location-dot me-2"></i>Smart City Issue Map</h1>
+    <p class="smart-subtitle mb-0">Garbage, traffic, and completed issues displayed with priority colors.</p>
+  </div>
+  <div class="card px-3 py-2">
+    <span class="me-3"><span class="legend-dot" style="background:#ef4444"></span>High</span>
+    <span class="me-3"><span class="legend-dot" style="background:#f97316"></span>Medium</span>
+    <span><span class="legend-dot" style="background:#22c55e"></span>Low</span>
+  </div>
+</div>
+<div class="card"><div class="card-body p-2"><div id="map" class="map-panel"></div></div></div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([13.3409,77.1010],13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(map);
+const colors={high:'#ef4444',medium:'#f97316',low:'#22c55e'};
+fetch('{{ url_for("api_issues_map") }}').then(r=>r.json()).then(items=>{
+  const bounds=[];
+  items.forEach(i=>{
+    const marker=L.circleMarker([i.lat,i.lon],{radius:i.status==='completed'?7:11,color:colors[i.priority]||'#06b6d4',fillColor:colors[i.priority]||'#06b6d4',fillOpacity:.86,weight:3}).addTo(map);
+    marker.bindPopup(`<b>#${i.id} ${i.title}</b><br><span style="text-transform:capitalize">${i.category}</span> • <b>${i.priority}</b> • ${i.status}<br><small>${i.location||''}</small>`);
+    bounds.push([i.lat,i.lon]);
+  });
+  if(bounds.length) map.fitBounds(bounds,{padding:[35,35]});
+});
+</script>
+{% endblock %}

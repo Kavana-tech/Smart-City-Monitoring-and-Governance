@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Analytics Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="smart-title mb-1"><i class="fas fa-chart-pie me-2"></i>Analytics Dashboard</h1>
+    <p class="smart-subtitle mb-0">Live visual summary of city issues, priorities, and categories.</p>
+  </div>
+  <a href="{{ url_for('city_map') }}" class="btn btn-info text-white rounded-pill px-4"><i class="fas fa-map-location-dot me-2"></i>Open Map</a>
+</div>
+
+<div class="row mb-4" id="metricCards">
+  <div class="col-md-3 mb-3"><div class="smart-stat stats-card"><div class="stat-icon"><i class="fas fa-list-check"></i></div><h3 id="mTotal">0</h3><p>Total Issues</p></div></div>
+  <div class="col-md-3 mb-3"><div class="smart-stat stats-card" style="background:linear-gradient(135deg,#f97316,#ea580c)"><div class="stat-icon"><i class="fas fa-clock"></i></div><h3 id="mPending">0</h3><p>Pending</p></div></div>
+  <div class="col-md-3 mb-3"><div class="smart-stat stats-card" style="background:linear-gradient(135deg,#06b6d4,#0284c7)"><div class="stat-icon"><i class="fas fa-person-digging"></i></div><h3 id="mProgress">0</h3><p>In Progress</p></div></div>
+  <div class="col-md-3 mb-3"><div class="smart-stat stats-card" style="background:linear-gradient(135deg,#22c55e,#15803d)"><div class="stat-icon"><i class="fas fa-circle-check"></i></div><h3 id="mCompleted">0</h3><p>Completed</p></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-4 mb-4"><div class="card h-100"><div class="card-header bg-white"><b><i class="fas fa-chart-doughnut text-info me-2"></i>Issues by Status</b></div><div class="card-body"><canvas id="statusChart"></canvas></div></div></div>
+  <div class="col-lg-4 mb-4"><div class="card h-100"><div class="card-header bg-white"><b><i class="fas fa-signal text-danger me-2"></i>Priority Split</b></div><div class="card-body"><canvas id="priorityChart"></canvas></div></div></div>
+  <div class="col-lg-4 mb-4"><div class="card h-100"><div class="card-header bg-white"><b><i class="fas fa-city text-success me-2"></i>Category Wise Issues</b></div><div class="card-body"><canvas id="categoryChart"></canvas></div></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const chartPalette=['#06b6d4','#22c55e','#f97316','#ef4444','#8b5cf6','#0f172a'];
+function sum(o){return Object.values(o||{}).reduce((a,b)=>a+Number(b),0)}
+function draw(id,type,title,obj){
+  new Chart(document.getElementById(id),{
+    type,
+    data:{labels:Object.keys(obj||{}),datasets:[{label:title,data:Object.values(obj||{}),backgroundColor:chartPalette,borderWidth:0}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom'},title:{display:false,text:title}},scales:type==='bar'?{y:{beginAtZero:true,ticks:{precision:0}}}:undefined}
+  });
+}
+fetch('{{ url_for("api_analytics") }}').then(r=>r.json()).then(d=>{
+  document.getElementById('mTotal').textContent=sum(d.status);
+  document.getElementById('mPending').textContent=d.status.pending||0;
+  document.getElementById('mProgress').textContent=d.status.in_progress||0;
+  document.getElementById('mCompleted').textContent=d.status.completed||0;
+  draw('statusChart','doughnut','Issues by Status',d.status);
+  draw('priorityChart','polarArea','Priority Split',d.priority);
+  draw('categoryChart','bar','Category Wise Issues',d.category);
+});
+</script>
+{% endblock %}
