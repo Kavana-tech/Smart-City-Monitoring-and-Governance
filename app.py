@@ -41,7 +41,6 @@ except Exception as e:
             return type('obj', (object,), {'text': text})()
     translator = DummyTranslator()
 
-# Computer vision helpers removed
 # ============================================
 # BLOCKCHAIN IMPLEMENTATION
 # ============================================
@@ -55,21 +54,49 @@ class Block:
         self.hash = self.calculate_hash()
     
     def calculate_hash(self):
-        block_string = f"{self.index}{self.timestamp}{self.data}{self.previous_hash}".encode()
-        return hashlib.sha256(block_string).hexdigest()
+        block_string = json.dumps({
+            'index': self.index,
+            'timestamp': str(self.timestamp) if isinstance(self.timestamp, datetime) else self.timestamp,
+            'data': self.data,
+            'previous_hash': self.previous_hash
+        }, sort_keys=True, default=str)
+        return hashlib.sha256(block_string.encode()).hexdigest()
     
     def to_dict(self):
         return {
             'index': self.index,
-            'timestamp': str(self.timestamp),
+            'timestamp': str(self.timestamp) if isinstance(self.timestamp, datetime) else self.timestamp,
             'data': self.data,
             'previous_hash': self.previous_hash,
             'hash': self.hash
         }
+    
+    @classmethod
+    def from_dict(cls, block_dict):
+        """Recreate a Block from dictionary data"""
+        timestamp = datetime.fromisoformat(block_dict['timestamp']) if isinstance(block_dict['timestamp'], str) else block_dict['timestamp']
+        block = cls(
+            index=block_dict['index'],
+            timestamp=timestamp,
+            data=block_dict['data'],
+            previous_hash=block_dict['previous_hash']
+        )
+        block.hash = block_dict['hash']
+        return block
 
 class Blockchain:
-    def __init__(self):
-        self.chain = [self.create_genesis_block()]
+    def __init__(self, storage_file='blockchain_data.json'):
+        self.storage_file = storage_file
+        self.chain = []
+        self.load_from_file()
+        
+        # If no chain exists (first run), create genesis block
+        if not self.chain:
+            self.chain = [self.create_genesis_block()]
+            self.save_to_file()
+            print("Created new blockchain with genesis block")
+        else:
+            print(f"Loaded existing blockchain with {len(self.chain)} blocks")
     
     def create_genesis_block(self):
         return Block(0, datetime.now(), {"type": "genesis", "message": "Genesis Block"}, "0")
@@ -81,24 +108,97 @@ class Blockchain:
         latest_block = self.get_latest_block()
         new_block = Block(latest_block.index + 1, datetime.now(), data, latest_block.hash)
         self.chain.append(new_block)
+        self.save_to_file()  # Persist immediately
+        print(f"Added block {new_block.index} with hash {new_block.hash[:8]}...")
         return new_block.hash
+    
+    def save_to_file(self):
+        """Save blockchain to JSON file"""
+        try:
+            blocks_data = [block.to_dict() for block in self.chain]
+            with open(self.storage_file, 'w') as f:
+                json.dump(blocks_data, f, indent=2, default=str)
+            return True
+        except Exception as e:
+            print(f"Error saving blockchain: {e}")
+            return False
+    
+    def load_from_file(self):
+        """Load blockchain from JSON file"""
+        if os.path.exists(self.storage_file):
+            try:
+                with open(self.storage_file, 'r') as f:
+                    blocks_data = json.load(f)
+                
+                self.chain = []
+                for block_dict in blocks_data:
+                    block = Block.from_dict(block_dict)
+                    self.chain.append(block)
+                
+                # Verify chain integrity after loading
+                if self.is_chain_valid():
+                    print(f"✓ Blockchain loaded successfully from {self.storage_file}")
+                    return True
+                else:
+                    print("✗ Loaded blockchain is invalid! Starting fresh...")
+                    self.chain = []
+                    return False
+                    
+            except Exception as e:
+                print(f"Error loading blockchain: {e}")
+                return False
+        return False
     
     def get_all_blocks(self):
         return [block.to_dict() for block in self.chain]
     
     def is_chain_valid(self):
+        if not self.chain:
+            return False
+            
         for i in range(1, len(self.chain)):
             current_block = self.chain[i]
             previous_block = self.chain[i-1]
             
             if current_block.hash != current_block.calculate_hash():
+                print(f"Block {i} hash invalid")
                 return False
             
             if current_block.previous_hash != previous_block.hash:
+                print(f"Block {i} previous hash invalid")
                 return False
         return True
+    
+    def get_block_by_index(self, index):
+        """Get a specific block by index"""
+        if 0 <= index < len(self.chain):
+            return self.chain[index].to_dict()
+        return None
+    
+    def search_by_data(self, key, value):
+        """Search for blocks containing specific data"""
+        results = []
+        for block in self.chain:
+            if isinstance(block.data, dict):
+                if key in block.data and block.data[key] == value:
+                    results.append(block.to_dict())
+            elif key in str(block.data):
+                results.append(block.to_dict())
+        return results
+    
+    def get_statistics(self):
+        """Get blockchain statistics"""
+        return {
+            'total_blocks': len(self.chain),
+            'is_valid': self.is_chain_valid(),
+            'genesis_block': self.chain[0].to_dict() if self.chain else None,
+            'latest_block': self.get_latest_block().to_dict() if self.chain else None,
+            'storage_file': self.storage_file,
+            'file_size': os.path.getsize(self.storage_file) if os.path.exists(self.storage_file) else 0
+        }
 
-smart_city_chain = Blockchain()
+# Initialize blockchain with persistence
+smart_city_chain = Blockchain('smart_city_blockchain.json')
 
 
 # ============================================
@@ -502,7 +602,10 @@ def report_issue():
             'id': new_issue.id,
             'title': title,
             'user_id': session['user_id'],
+            'username': session['username'],
             'type': 'issue_reported',
+            'category': category,
+            'priority': priority,
             'timestamp': str(datetime.now())
         }
         blockchain_hash = smart_city_chain.add_block(issue_data)
@@ -575,6 +678,7 @@ def accept_task(issue_id):
     task_data = {
         'issue_id': issue.id,
         'volunteer_id': session['user_id'],
+        'volunteer_name': session['username'],
         'type': 'task_accepted',
         'timestamp': str(datetime.now())
     }
@@ -636,6 +740,7 @@ def complete_task(issue_id):
     completion_data = {
         'issue_id': issue.id,
         'volunteer_id': session['user_id'],
+        'volunteer_name': session['username'],
         'credits_earned': credits,
         'type': 'task_completed',
         'timestamp': str(datetime.now())
@@ -719,6 +824,7 @@ def approve_issue(issue_id):
         approval_data = {
             'issue_id': issue.id,
             'admin_id': session['user_id'],
+            'admin_name': session['username'],
             'type': 'issue_approved',
             'timestamp': str(datetime.now())
         }
@@ -771,6 +877,17 @@ def update_priority(issue_id):
     new_priority = request.form['priority']
     issue.priority = new_priority
     db.session.commit()
+
+    # Add to blockchain
+    priority_data = {
+        'issue_id': issue.id,
+        'admin_id': session['user_id'],
+        'old_priority': issue.priority,
+        'new_priority': new_priority,
+        'type': 'priority_updated',
+        'timestamp': str(datetime.now())
+    }
+    smart_city_chain.add_block(priority_data)
     
     flash(f'Priority updated to {new_priority}', 'success')
     return redirect(request.referrer or url_for('manage_issues'))
@@ -778,19 +895,63 @@ def update_priority(issue_id):
 # ============================================
 # BLOCKCHAIN VIEWER
 # ============================================
-
 @app.route('/blockchain')
 def blockchain_view():
     blocks = smart_city_chain.get_all_blocks()
     is_valid = smart_city_chain.is_chain_valid()
-    return render_template('blockchain.html', blocks=blocks, is_valid=is_valid)
+    stats = smart_city_chain.get_statistics()
+    return render_template('blockchain.html', blocks=blocks, is_valid=is_valid, stats=stats)
 
 @app.route('/api/blockchain')
 def blockchain_api():
     return jsonify({
         'blocks': smart_city_chain.get_all_blocks(),
         'length': len(smart_city_chain.chain),
-        'is_valid': smart_city_chain.is_chain_valid()
+        'is_valid': smart_city_chain.is_chain_valid(),
+        'statistics': smart_city_chain.get_statistics()
+    })
+
+@app.route('/api/blockchain/block/<int:index>')
+def blockchain_block_api(index):
+    block = smart_city_chain.get_block_by_index(index)
+    if block:
+        return jsonify(block)
+    return jsonify({'error': 'Block not found'}), 404
+
+@app.route('/api/blockchain/search')
+def blockchain_search():
+    key = request.args.get('key')
+    value = request.args.get('value')
+    if not key or not value:
+        return jsonify({'error': 'Key and value parameters required'}), 400
+    
+    results = smart_city_chain.search_by_data(key, value)
+    return jsonify({'results': results, 'count': len(results)})
+
+@app.route('/api/blockchain/export')
+@admin_required
+def export_blockchain():
+    """Export blockchain to JSON file for backup"""
+    blocks = smart_city_chain.get_all_blocks()
+    export_data = {
+        'export_date': str(datetime.now()),
+        'total_blocks': len(blocks),
+        'is_valid': smart_city_chain.is_chain_valid(),
+        'blocks': blocks
+    }
+    response = jsonify(export_data)
+    response.headers['Content-Disposition'] = 'attachment; filename=blockchain_export.json'
+    return response
+
+@app.route('/api/blockchain/verify')
+def verify_blockchain():
+    """Verify blockchain integrity"""
+    is_valid = smart_city_chain.is_chain_valid()
+    stats = smart_city_chain.get_statistics()
+    return jsonify({
+        'is_valid': is_valid,
+        'statistics': stats,
+        'message': 'Blockchain is valid and tamper-proof' if is_valid else 'Blockchain integrity compromised!'
     })
 
 @app.route('/view-proof/<int:issue_id>')
@@ -815,7 +976,7 @@ def uploaded_file(filename):
 
 @app.route('/weather')
 def weather():
-    city = request.args.get('city', 'Bangalore')
+    city = request.args.get('city', 'Tumakuru')
     
     try:
         GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
@@ -951,6 +1112,7 @@ def _process_issue_report(category):
         'title': title,
         'category': category,
         'user_id': session['user_id'],
+        'username': session['username'],
         'type': 'issue_reported',
         'timestamp': str(datetime.now())
     }
@@ -1238,19 +1400,27 @@ with app.app_context():
     
     db.session.commit()
 
+# Display blockchain info
+    blockchain_stats = smart_city_chain.get_statistics()
+    print(f"\n{'='*60}")
+    print(f"🏙️  SMART CITY MONITORING SYSTEM")
+    print(f"{'='*60}")
+    print(f"\n🔗 Blockchain Status:")
+    print(f"   - Total Blocks: {blockchain_stats['total_blocks']}")
+    print(f"   - Valid: {blockchain_stats['is_valid']}")
+    print(f"   - Storage: {blockchain_stats['storage_file']}")
+    print(f"   - File Size: {blockchain_stats['file_size']} bytes")
+    print(f"\n🔐 Demo Accounts:")
+    print(f"   Admin:     admin / admin123")
+    print(f"   User:      user / user123")
+    print(f"   Volunteer: volunteer / vol123")
+    print(f"\n🌐 Access at: http://localhost:5000")
+    print(f"📱 Blockchain Viewer: http://localhost:5000/blockchain")
+    print(f"{'='*60}\n")
+
 # ============================================
 # MAIN
 # ============================================
 
 if __name__ == '__main__':
-    print("\n" + "="*60)
-    print("🏙️  SMART CITY MONITORING SYSTEM")
-    print("="*60)
-    print("\n🔐 Demo Accounts:")
-    print("   Admin:     admin / admin123")
-    print("   User:      user / user123")
-    print("   Volunteer: volunteer / vol123")
-    print("\n🌐 Access at: http://localhost:5000")
-    print("📱 Blockchain Viewer: http://localhost:5000/blockchain")
-    print("="*60 + "\n")
     app.run(debug=True, threaded=True)

@@ -21,17 +21,64 @@
                     </h5>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-success"><i class="fas fa-location-crosshairs me-2"></i>Click auto-detect to fetch live pollutant values using your current location.</div>
+                    <div class="alert alert-success"><i class="fas fa-location-crosshairs me-2"></i>Click auto-detect to fetch live pollutant values using your current location. Manual form is kept as backup.</div>
                     <button type="button" class="btn btn-success w-100 mb-3" id="autoAqiBtn"><i class="fas fa-satellite-dish me-2"></i>Auto Detect Current AQI</button>
-                    <div id="loadingSpinner" class="text-center mb-3" style="display: none;">
-                        <div class="spinner-border spinner-border-sm text-success" role="status">
-                            <span class="visually-hidden">Loading...</span>
-                        </div>
-                    </div>
                     <div id="autoAqiStatus" class="small text-muted mb-3"></div>
-                    <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="refreshBtn" style="display: none;">
-                        <i class="fas fa-redo me-2"></i>Refresh Results
-                    </button>
+                    <form method="POST" id="aqiForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label>PM2.5 (0.04 - 949)</label>
+                                <input type="number" step="0.01" name="pm25" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>PM10 (0.01 - 1000)</label>
+                                <input type="number" step="0.01" name="pm10" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>NO (0.02 - 390)</label>
+                                <input type="number" step="0.01" name="no" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>NO2 (0.01 - 362)</label>
+                                <input type="number" step="0.01" name="no2" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>NOX (0 - 467)</label>
+                                <input type="number" step="0.01" name="nox" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>NH3 (0.01 - 352)</label>
+                                <input type="number" step="0.01" name="nh3" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>CO (0 - 175)</label>
+                                <input type="number" step="0.01" name="co" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>SO2 (0.01 - 193)</label>
+                                <input type="number" step="0.01" name="so2" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>O3 (0.01 - 257)</label>
+                                <input type="number" step="0.01" name="o3" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>Benzene (0 - 455)</label>
+                                <input type="number" step="0.01" name="benzene" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>Toluene (0 - 454)</label>
+                                <input type="number" step="0.01" name="toluene" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>Xylene (0 - 170)</label>
+                                <input type="number" step="0.01" name="xylene" class="form-control" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-chart-line me-2"></i>Predict AQI
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -46,9 +93,6 @@
                 </div>
                 <div class="card-body text-center">
                     {% if prediction %}
-                        <div class="mb-2">
-                            <small class="text-muted"><i class="fas fa-clock me-1"></i>Last Updated: <span id="lastUpdated">Just now</span></small>
-                        </div>
                         <div class="display-1 mb-3" style="color: {{ aqi_color }}">
                             {{ "%.0f"|format(prediction) }}
                         </div>
@@ -70,22 +114,6 @@
                                 {% endif %}
                             </p>
                         </div>
-
-                        {% if pollutants %}
-                        <div class="mt-4 mb-4">
-                            <h6>Pollutant Levels:</h6>
-                            <div class="row text-center">
-                                {% for key, value in pollutants.items() %}
-                                <div class="col-md-4 col-6 mb-2">
-                                    <div class="p-2 bg-light rounded" id="pollutant-{{ key }}">
-                                        <strong>{{ key|upper }}:</strong> <span class="pollutant-value">{{ "%.2f"|format(value) }}</span>
-                                        <small class="d-block text-muted pollutant-status"></small>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-                        </div>
-                        {% endif %}
                         
                         <div class="mt-4">
                             <h6>Health Recommendations:</h6>
@@ -109,7 +137,7 @@
                     {% else %}
                         <div class="py-5">
                             <i class="fas fa-chart-line fa-4x text-muted mb-3"></i>
-                            <p>No prediction data available. Check back later for air quality results.</p>
+                            <p>Use Auto Detect to get AQI from your current location, or enter values manually as backup</p>
                         </div>
                     {% endif %}
                 </div>
@@ -151,153 +179,40 @@
 {% endblock %}
 {% block extra_js %}
 <script>
-// WHO/EPA Safe Limits for Pollutants
-const pollutantLimits = {
-    'pm25': { limit: 35, unit: 'µg/m³' },
-    'pm10': { limit: 150, unit: 'µg/m³' },
-    'no': { limit: 100, unit: 'ppb' },
-    'no2': { limit: 40, unit: 'ppb' },
-    'nox': { limit: 100, unit: 'ppb' },
-    'nh3': { limit: 100, unit: 'ppb' },
-    'co': { limit: 10, unit: 'ppm' },
-    'so2': { limit: 19, unit: 'ppb' },
-    'o3': { limit: 70, unit: 'ppb' },
-    'benzene': { limit: 5, unit: 'ppb' },
-    'toluene': { limit: 100, unit: 'ppb' },
-    'xylene': { limit: 100, unit: 'ppb' }
-};
-
-let currentLocation = null;
-
-// Show toast notification
-function showToast(message, type = 'info') {
-    const toastHtml = `<div class="alert alert-${type} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>`;
-    document.body.insertAdjacentHTML('beforeend', toastHtml);
-    setTimeout(() => {
-        const alerts = document.querySelectorAll('.alert[style*="position: fixed"]');
-        alerts.forEach(a => a.remove());
-    }, 5000);
-}
-
-// Color code pollutant based on safe limits
-function updatePollutantDisplay() {
-    Object.keys(pollutantLimits).forEach(pollutant => {
-        const element = document.getElementById(`pollutant-${pollutant}`);
-        const valueSpan = element?.querySelector('.pollutant-value');
-        const statusSpan = element?.querySelector('.pollutant-status');
-        
-        if (valueSpan && statusSpan) {
-            const value = parseFloat(valueSpan.textContent);
-            const limit = pollutantLimits[pollutant].limit;
-            
-            if (value <= limit) {
-                element.style.borderLeft = '4px solid #28a745';
-                statusSpan.textContent = '✅ Safe';
-                statusSpan.style.color = '#28a745';
-            } else if (value <= limit * 1.5) {
-                element.style.borderLeft = '4px solid #ffc107';
-                statusSpan.textContent = '⚠️ Caution';
-                statusSpan.style.color = '#ffc107';
-            } else {
-                element.style.borderLeft = '4px solid #dc3545';
-                statusSpan.textContent = '❌ Unsafe';
-                statusSpan.style.color = '#dc3545';
-            }
-        }
-    });
-}
-
-function updateTimestamp() {
-    const lastUpdated = document.getElementById('lastUpdated');
-    if (lastUpdated) {
-        const now = new Date();
-        lastUpdated.textContent = now.toLocaleTimeString();
-    }
-}
-
 const btn = document.getElementById('autoAqiBtn');
 const statusBox = document.getElementById('autoAqiStatus');
-const spinner = document.getElementById('loadingSpinner');
-const refreshBtn = document.getElementById('refreshBtn');
-
 btn?.addEventListener('click', () => {
     if(!navigator.geolocation){
-        showToast('Geolocation is not supported in this browser.', 'danger');
+        statusBox.innerHTML = 'Geolocation is not supported in this browser.';
         return;
     }
     btn.disabled = true;
-    spinner.style.display = 'block';
     statusBox.innerHTML = 'Getting your location... Please click Allow in the browser popup.';
-    
     navigator.geolocation.getCurrentPosition(async pos => {
-        currentLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        statusBox.innerHTML = `📍 Location: ${currentLocation.lat.toFixed(4)}, ${currentLocation.lon.toFixed(4)}<br><small>Fetching air quality data...</small>`;
-        
+        const lat = pos.coords.latitude, lon = pos.coords.longitude;
+        statusBox.innerHTML = `Location detected: ${lat.toFixed(6)}, ${lon.toFixed(6)}. Fetching live air quality data...`;
         try{
-            const res = await fetch(`/api/auto-air-quality?lat=${currentLocation.lat}&lon=${currentLocation.lon}`);
+            const res = await fetch(`/api/auto-air-quality?lat=${lat}&lon=${lon}`);
             const data = await res.json();
-            
-            if(data.error){ 
-                statusBox.innerHTML = `<span class="text-danger">❌ ${data.error}</span>`;
-                showToast('Failed to fetch air quality data: ' + data.error, 'warning');
-                btn.disabled = false;
-                spinner.style.display = 'none';
-                return;
-            }
-            
-            statusBox.innerHTML = `✅ Data loaded from ${data.source}. Predicted AQI: <b>${data.prediction}</b> (${data.category}). Refreshing...`;
-            showToast('Air quality data updated successfully!', 'success');
-            spinner.style.display = 'none';
-            refreshBtn.style.display = 'block';
-            
-            setTimeout(() => { 
-                window.location.reload(); 
-            }, 1500);
+            if(data.error){ statusBox.innerHTML = data.error; btn.disabled = false; return; }
+            Object.entries(data.pollutants).forEach(([k,v]) => { const el = document.querySelector(`[name="${k}"]`); if(el) el.value = Number(v).toFixed(2); });
+            statusBox.innerHTML = `Live data loaded from ${data.source}. Predicted AQI: <b>${data.prediction}</b> (${data.category}). Submitting form...`;
+            setTimeout(() => document.getElementById('aqiForm').submit(), 700);
         } catch(e){
-            statusBox.innerHTML = '<span class="text-danger">❌ Network error. Please check your connection.</span>';
-            showToast('Failed to fetch air quality data. Check your internet connection.', 'danger');
+            statusBox.innerHTML = 'Location worked, but live AQI fetch failed. Check internet connection and try again, or enter values manually.';
             btn.disabled = false;
-            spinner.style.display = 'none';
         }
     }, error => {
         let msg = 'Unable to get location.';
-        let errorType = 'danger';
-        
-        if(error.code === 1) {
-            msg = 'Location permission denied. Please allow location in the browser address bar.';
-        } else if(error.code === 2) {
-            msg = 'Location unavailable. Please turn on your device location service.';
-        } else if(error.code === 3) {
-            msg = 'Location request timed out. Try again.';
-        }
-        
-        statusBox.innerHTML = `<span class="text-${errorType}">⚠️ ${msg}</span>`;
-        showToast(msg, errorType);
+        if(error.code === 1) msg = 'Location permission denied. Please allow location permission from the browser address bar.';
+        else if(error.code === 2) msg = 'Location unavailable. Please turn on Windows/device location service.';
+        else if(error.code === 3) msg = 'Location request timed out. Try again.';
+        statusBox.innerHTML = msg + '<br><b>Note:</b> Browser location works only on <code>http://localhost</code>, <code>http://127.0.0.1</code>, or HTTPS.';
         btn.disabled = false;
-        spinner.style.display = 'none';
     }, {
         enableHighAccuracy: true,
         timeout: 15000,
         maximumAge: 0
     });
-});
-
-// Refresh button functionality
-refreshBtn?.addEventListener('click', () => {
-    if (currentLocation) {
-        btn.click();
-    } else {
-        showToast('No location data. Please click Auto Detect first.', 'warning');
-    }
-});
-
-// Initialize pollutant display on page load
-document.addEventListener('DOMContentLoaded', () => {
-    updatePollutantDisplay();
-    updateTimestamp();
-});
-</script>
+});</script>
 {% endblock %}
