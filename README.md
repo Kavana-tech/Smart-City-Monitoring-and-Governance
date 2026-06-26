@@ -102,13 +102,18 @@ The app seeds demo accounts on first run:
 ## Notes
 
 - The app currently uses SQLite for local persistence.
-- The AI chatbot is rule-based and offline-friendly, so no external LLM is required.
+- The AI chatbot is rule-based and offline-friendly by default.
+- To enable richer chat responses, set `OPENAI_API_KEY` in your environment or add it to a `.env` file in the project root.
 - The air quality feature uses Open-Meteo’s public API for real-time pollutant data.
 - Add secure production settings before deploying, especially `SECRET_KEY` and database configuration.
 
-## Future Improvements
+## Using .env
 
-- Add real LLM integration for richer chatbot responses
-- Persist chat conversations to the database
-- Improve priority scoring with historical data and ML models
-- Add more admin analytics and volunteer routing optimization
+Create a `.env` file in the project root with:
+
+```env
+OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+If you install `python-dotenv`, the app will load `.env` automatically. Otherwise, it uses a built-in loader.
+

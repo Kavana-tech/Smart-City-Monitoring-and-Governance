@@ -4,47 +4,129 @@
 
 {% block content %}
 <div class="fade-in">
-    <div class="row mb-4">
+
+    <!-- Header -->
+    <div class="row mb-5">
         <div class="col-12 text-center">
-            <h1 class="display-5 text-white">About Smart City Monitoring</h1>
-            <p class="text-white">Meet the team behind the platform</p>
+            <h1 class="display-4 text-white fw-bold">
+                <i class="fas fa-city text-success"></i>
+                About CityIQ
+            </h1>
+            <p class="lead text-white">
+                Smart City Monitoring System for Sustainable Urban Governance
+            </p>
         </div>
     </div>
 
+    <!-- Team Section -->
     <div class="row justify-content-center">
         {% for member in team %}
-        <div class="col-md-3 col-sm-6 mb-4">
-            <div class="card text-center h-100">
-                <div class="card-body">
+        <div class="col-md-4 col-sm-6 mb-4">
+            <div class="card shadow-lg border-0 h-100">
+                <div class="card-body text-center">
+
                     {% if member.image %}
-                        <img src="{{ url_for('static', filename='images/team/' + member.image) }}" alt="{{ member.name }}" class="rounded-circle img-fluid mb-3" style="width: 120px; height: 120px; object-fit: cover;">
+                    <img src="{{ url_for('static', filename='images/team/' + member.image) }}"
+                         alt="{{ member.name }}"
+                         class="rounded-circle img-fluid mb-3 shadow"
+                         style="width:150px;height:150px;object-fit:cover;">
                     {% else %}
-                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 120px; height: 120px;">
-                            <i class="fas fa-user fa-3x text-white"></i>
-                        </div>
+                    <div class="rounded-circle bg-success d-flex align-items-center justify-content-center mx-auto mb-3 shadow"
+                         style="width:150px;height:150px;">
+                        <i class="fas fa-user fa-4x text-white"></i>
+                    </div>
                     {% endif %}
-                    <h5 class="card-title">{{ member.name }}</h5>
+
+                    <h4 class="fw-bold">{{ member.name }}</h4>
                     <h6 class="text-success">{{ member.role }}</h6>
-                    <p class="small text-muted">{{ member.bio }}</p>
+
+                    <hr>
+
+                    <p class="text-muted">
+                        {{ member.bio }}
+                    </p>
+
                 </div>
             </div>
         </div>
         {% endfor %}
     </div>
 
+    <!-- Mission Section -->
     <div class="row mt-4">
-        <div class="col-md-8 mx-auto">
-            <div class="card">
-                <div class="card-body text-center">
-                    <h4><i class="fas fa-rocket text-success me-2"></i>Our Mission</h4>
-                    <p>To create smarter, cleaner, and safer cities through citizen participation, AI-driven insights, and transparent blockchain technology.</p>
-                    <hr>
-                    <h5>Contact Us</h5>
-                    <p><i class="fas fa-envelope"></i> support@smartcitymonitor.com</p>
-                    <p><i class="fas fa-phone"></i> +91 98765 43210</p>
+        <div class="col-lg-10 mx-auto">
+
+            <div class="card shadow-lg border-0 mb-4">
+                <div class="card-body text-center p-4">
+
+                    <h3 class="text-success mb-3">
+                        <i class="fas fa-bullseye"></i>
+                        Our Mission
+                    </h3>
+
+                    <p class="fs-5">
+                        To improve urban governance through citizen participation,
+                        AI-assisted issue management, blockchain transparency,
+                        environmental monitoring, and community-driven smart city solutions.
+                    </p>
+
                 </div>
             </div>
+
+            <!-- Project Information -->
+            <div class="card shadow-lg border-0">
+                <div class="card-body p-4">
+
+                    <h3 class="text-success text-center mb-4">
+                        <i class="fas fa-project-diagram"></i>
+                        Project Information
+                    </h3>
+
+                    <div class="row">
+
+                        <div class="col-md-6">
+                            <p>
+                                <strong>Project Name:</strong><br>
+                                CityIQ – Smart City Monitoring System
+                            </p>
+
+                            <p>
+                                <strong>Domain:</strong><br>
+                                Smart Cities & Urban Governance
+                            </p>
+
+                            <p>
+                                <strong>Technologies:</strong><br>
+                                Flask, Python, SQLite, HTML, CSS,
+                                JavaScript, Blockchain, AI
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <p>
+                                <strong>Department:</strong><br>
+                                Computer Science and Engineering
+                            </p>
+
+                            <p>
+                                <strong>Institution:</strong><br>
+                                Sri Siddhartha Institute of Technology,
+                                Tumakuru
+                            </p>
+
+                            <p>
+                                <strong>Academic Year:</strong><br>
+                                2025-26
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
         </div>
     </div>
+
 </div>
 {% endblock %}

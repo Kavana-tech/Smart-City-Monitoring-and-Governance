@@ -12,19 +12,21 @@
                 <p class="text-muted">Join the Smart City community</p>
             </div>
             <div class="card-body p-4">
-                <form method="POST">
+                <form method="POST" novalidate>
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="username" class="form-label">
                                 <i class="fas fa-user text-success me-2"></i>Username*
                             </label>
-                            <input type="text" class="form-control" id="username" name="username" required>
+                            <input type="text" class="form-control" id="username" name="username" required minlength="3" maxlength="80">
+                            <div class="invalid-feedback">Username must be 3–80 characters.</div>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="email" class="form-label">
                                 <i class="fas fa-envelope text-success me-2"></i>Email*
                             </label>
                             <input type="email" class="form-control" id="email" name="email" required>
+                            <div class="invalid-feedback">Please enter a valid email address.</div>
                         </div>
                     </div>
                     <div class="row">
@@ -32,13 +34,15 @@
                             <label for="password" class="form-label">
                                 <i class="fas fa-lock text-success me-2"></i>Password*
                             </label>
-                            <input type="password" class="form-control" id="password" name="password" required>
+                            <input type="password" class="form-control" id="password" name="password" required minlength="8">
+                            <div class="invalid-feedback">Password must be at least 8 characters and include letters and numbers.</div>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="confirm_password" class="form-label">
                                 <i class="fas fa-check-circle text-success me-2"></i>Confirm Password*
                             </label>
                             <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                            <div class="invalid-feedback">Passwords do not match.</div>
                         </div>
                     </div>
                     <div class="mb-3">
@@ -56,7 +60,8 @@
                             <label for="phone" class="form-label">
                                 <i class="fas fa-phone text-success me-2"></i>Phone Number
                             </label>
-                            <input type="tel" class="form-control" id="phone" name="phone">
+                            <input type="tel" class="form-control" id="phone" name="phone" pattern="\+?[0-9\- ]{7,15}">
+                            <div class="invalid-feedback">Enter a valid phone number (7–15 digits).</div>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="address" class="form-label">
@@ -66,7 +71,7 @@
                         </div>
                     </div>
                     <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="terms" required>
+                        <input type="checkbox" class="form-check-input" id="terms" name="terms" required>
                         <label class="form-check-label" for="terms">
                             I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
                         </label>
@@ -87,13 +92,62 @@
 </div>
 
 <script>
-document.getElementById('confirm_password').addEventListener('change', function() {
-    var password = document.getElementById('password').value;
-    var confirm = this.value;
-    if (password !== confirm) {
-        this.setCustomValidity('Passwords do not match');
-    } else {
-        this.setCustomValidity('');
+// Client-side validation on submit
+document.querySelector('form').addEventListener('submit', function(e) {
+    var form = this;
+    var username = document.getElementById('username');
+    var email = document.getElementById('email');
+    var password = document.getElementById('password');
+    var confirm = document.getElementById('confirm_password');
+    var phone = document.getElementById('phone');
+    var role = document.getElementById('role');
+
+    // Reset custom validity
+    username.setCustomValidity('');
+    email.setCustomValidity('');
+    password.setCustomValidity('');
+    confirm.setCustomValidity('');
+    phone.setCustomValidity('');
+
+    var valid = true;
+
+    if (username.value.length < 3 || username.value.length > 80) {
+        username.setCustomValidity('Invalid');
+        valid = false;
+    }
+
+    var passVal = password.value || '';
+    var passOk = passVal.length >= 8 && /[A-Za-z]/.test(passVal) && /[0-9]/.test(passVal);
+    if (!passOk) {
+        password.setCustomValidity('Invalid');
+        valid = false;
+    }
+
+    if (passVal !== (confirm.value || '')) {
+        confirm.setCustomValidity('Invalid');
+        valid = false;
+    }
+
+    if (phone.value) {
+        var phoneRe = /^\+?[0-9\- ]{7,15}$/;
+        if (!phoneRe.test(phone.value)) {
+            phone.setCustomValidity('Invalid');
+            valid = false;
+        }
+    }
+
+    if (!['user','volunteer'].includes(role.value)) {
+        role.setCustomValidity('Invalid');
+        valid = false;
+    }
+
+    if (!form.checkValidity() || !valid) {
+        e.preventDefault();
+        e.stopPropagation();
+        form.classList.add('was-validated');
+        // show browser validation
+        form.reportValidity();
+        return false;
     }
 });
 </script>

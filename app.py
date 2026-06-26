@@ -9,7 +9,33 @@ import io
 import json
 import hashlib
 import requests
-# Image-based classification removed
+import re
+
+
+# Load environment variables from .env if present
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    def load_dotenv(path='.env'):
+        if not os.path.exists(path):
+            return False
+        with open(path, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith('#'):
+                    continue
+                if '=' not in line:
+                    continue
+                key, value = line.split('=', 1)
+                key = key.strip()
+                value = value.strip().strip('"\'')
+                if key and key not in os.environ:
+                    os.environ[key] = value
+        return True
+    load_dotenv()
+
+
 
 app = Flask(__name__)
 app.secret_key = 'your-secret-key-here-change-in-production'
@@ -40,6 +66,48 @@ except Exception as e:
         def translate(self, text, dest='en'):
             return type('obj', (object,), {'text': text})()
     translator = DummyTranslator()
+
+# Optional LLM configuration
+OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
+OPENAI_MODEL = os.environ.get('OPENAI_MODEL', 'gpt-3.5-turbo')
+OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions'
+print(f"LLM enabled: {'yes' if OPENAI_API_KEY else 'no'}, model={OPENAI_MODEL}")
+
+
+def llm_chat_response(message, user_id=None):
+    if not OPENAI_API_KEY:
+        return None
+    try:
+        system_prompt = (
+            'You are a helpful assistant for the CityIQ smart city app. '
+            'Answer questions about reporting issues, volunteer tasks, air quality, blockchain, dashboards, and how to use the app. '
+            'If the user asks about app features, give concise, accurate guidance based only on this app.'
+        )
+        payload = {
+            'model': OPENAI_MODEL,
+            'messages': [
+                {'role': 'system', 'content': system_prompt},
+                {'role': 'user', 'content': message}
+            ],
+            'temperature': 0.6,
+            'max_tokens': 400
+        }
+        headers = {
+            'Authorization': f'Bearer {OPENAI_API_KEY}',
+            'Content-Type': 'application/json'
+        }
+        response = requests.post(OPENAI_API_URL, json=payload, headers=headers, timeout=15)
+        if response.status_code != 200:
+            print('LLM request failed:', response.status_code, response.text)
+            return None
+        result = response.json()
+        if not result.get('choices'):
+            return None
+        content = result['choices'][0].get('message', {}).get('content', '').strip()
+        return {'reply': content or None, 'source': 'llm'}
+    except Exception as e:
+        print('LLM chat error:', e)
+        return None
 
 # ============================================
 # BLOCKCHAIN IMPLEMENTATION
@@ -340,39 +408,105 @@ def ai_suggest_category(title, description=''):
 
 
 def ai_chat_response(message, user_id=None):
-    """Simple rule-based chatbot responder. Returns a dict with reply and optional actions.
-    This is intentionally lightweight and offline-ready. Replace with LLM calls if desired.
-    """
-    text = (message or '').strip().lower()
+    """Chatbot responder. Uses OpenAI if available, otherwise falls back to rules."""
+    text = (message or '').strip()
     if not text:
-        return {'reply': "Hi — how can I help you today? You can ask about reporting issues, volunteers, or air quality."}
+        return {'reply': "Hi — how can I help you today? You can ask about reporting issues, volunteers, air quality, blockchain, or the app pages."}
 
-    # Greetings
-    if any(g in text for g in ['hi', 'hello', 'hey']):
-        return {'reply': 'Hello! I can help you report issues, suggest categories, check volunteer tasks, or explain features. What would you like to do?'}
+    if OPENAI_API_KEY:
+        llm_response = llm_chat_response(message, user_id)
+        if llm_response and llm_response.get('reply'):
+            print('Chatbot: using OpenAI LLM response')
+            return llm_response
+        print('Chatbot: OpenAI LLM did not reply, falling back to rule-based response')
 
-    if 'report' in text or 'issue' in text:
-        return {'reply': 'To report an issue, go to the Report Issue page and fill in the title, description, location and optionally upload a photo. I can also suggest a category for you.'}
+    normalized = text.lower()
+    def has_any(words):
+        return any(word in normalized for word in words)
 
-    if 'category' in text or 'suggest' in text:
-        return {'reply': 'I can suggest categories based on your title and description. While on the Report Issue page, start typing and I will propose a category.'}
+    # Basic greetings and help
+    if has_any(['hi', 'hello', 'hey', 'good morning', 'good afternoon', 'good evening']):
+        return {'reply': 'Hello! I can answer questions about this smart city app, including reporting issues, volunteer tasks, air quality, blockchain proofs, and navigation. What would you like to know?'}
 
-    if 'volunteer' in text or 'task' in text or 'accept' in text:
-        return {'reply': 'Volunteers can accept tasks from the Volunteer Dashboard. Tasks are prioritized by AI and proximity. Do you want me to show top open tasks?'}
+    if has_any(['what can you do', 'what can i ask', 'help', 'assist', 'capabilities', 'features']):
+        return {'reply': 'I can help you learn how to report issues, choose categories, find volunteer tasks, view air quality predictions, inspect the blockchain explorer, see your dashboard pages, and more. Ask me about any feature in the app.'}
 
-    if 'aqi' in text or 'air quality' in text or 'pollution' in text:
-        return {'reply': 'Air Quality predictions are available on the Air Quality page. Click Auto Detect to fetch live readings or view past predictions on the analytics page.'}
+    if has_any(['bye', 'goodbye', 'see you', 'thanks', 'thank you']):
+        return {'reply': "You're welcome! If you have more questions about the app, just ask."}
 
-    if 'thanks' in text or 'thank' in text:
-        return {'reply': "You're welcome — happy to help!"}
+    # Reporting / issue creation
+    if has_any(['report issue', 'report a problem', 'file a report', 'pothole', 'garbage', 'streetlight', 'drainage', 'sewage', 'accident', 'traffic', 'pollution', 'broken']) or ('report' in text and 'issue' in text):
+        return {'reply': "To report an issue:<br><ol><li>Click on 'Report Issue' in the dashboard</li><li>Fill in the required details</li><li>Upload images if available</li><li>Submit the issue</li></ol><div>Our team will review it and take appropriate action.</div>"}
 
-    # Fallback: try to provide useful suggestions using existing heuristics
+    # Types of issues users can report (formatted list)
+    if has_any(['types of issues', 'what types of issues', 'what can i report', 'what issues can i report']):
+        return {'reply': "You can report various types of issues:<br><ul><li>Water leakage</li><li>Street light not working</li><li>Garbage overflow</li><li>Road damage</li><li>Other civic issues</li></ul>"}
+
+    if has_any(['category suggestion', 'suggest category', 'category for', 'category help']):
+        return {'reply': 'On the Report Issue page, the app uses AI-powered category suggestion to help classify your issue based on title and description. You can accept the recommendation or pick another option.'}
+
+    if has_any(['auto priority', 'priority', 'urgency', 'how urgent', 'high priority']):
+        return {'reply': 'The app uses AI to estimate priority for reported issues based on the description, category, and location. Choose Auto Priority on the reporting page to apply the AI recommendation.'}
+
+    # Air quality and weather
+    if has_any(['air quality', 'aqi', 'pollution', 'pm2.5', 'pm10', 'no2', 'co', 'ozone', 'weather', 'forecast']):
+        return {'reply': 'Air Quality predictions are available on the Air Quality page. Click Auto Detect for live pollutant readings, or use manual values for the AQI estimate. The analytics page also summarizes trends and health guidance.'}
+
+    # Volunteer flow
+    if has_any(['volunteer', 'volunteers', 'task', 'tasks', 'accept tasks', 'volunteer dashboard', 'help others']):
+        return {'reply': 'Volunteers can view and accept tasks from the Volunteer Dashboard. Tasks are shown with priority and location details so volunteers can choose what to respond to first.'}
+
+    # My issues and status
+    if has_any(['my issues', 'issue status', 'pending', 'approved', 'completed', 'track issue', 'status of my report']):
+        return {'reply': 'Visit the My Issues page to see your submitted reports, review their status, and check approval or completion details.'}
+
+    # Blockchain and proof
+    if has_any(['blockchain', 'proof', 'hash', 'ledger', 'block', 'transaction']):
+        return {'reply': 'The Blockchain Explorer page shows how issue reports are recorded with an immutable hash. This proves the report is genuine and helps keep the process transparent.'}
+
+    if has_any(['view proof', 'proof page', 'blockchain explorer', 'verify']):
+        return {'reply': 'Use the Blockchain Explorer page to verify a report and see the blockchain hash. It shows the issue data is stored securely and cannot be tampered with.'}
+
+    # Navigation and pages
+    if has_any(['dashboard', 'user dashboard', 'admin dashboard', 'volunteer dashboard']):
+        return {'reply': 'The dashboard pages show your account activity. Users see reported issues and credits, volunteers see available tasks, and admins see issue approvals and analytics.'}
+
+    if has_any(['city map', 'map', 'location map']):
+        return {'reply': 'The City Map page displays reported issues geographically so you can browse incidents by location.'}
+
+    if has_any(['leaderboard', 'credits', 'points', 'rank']):
+        return {'reply': 'The Leaderboard page ranks active users and volunteers based on contributions and completed tasks. Earn credits by reporting issues or helping resolve them.'}
+
+    if has_any(['notifications', 'alerts', 'messages']):
+        return {'reply': 'The Notifications page shows system alerts, status updates, and messages related to your issues and volunteer work.'}
+
+    if has_any(['login', 'sign in', 'register', 'sign up', 'account', 'profile']):
+        return {'reply': 'You can register or log in from the Login/Register pages. Once signed in, you can report issues, track status, accept volunteer tasks, and access your dashboard.'}
+
+    if has_any(['what is this app', 'what does this app do', 'smart city', 'cityiq', 'what is city iq', 'what is cityiq', 'what is this platform', 'describe this app', 'describe this platform', 'tell me about this app', 'what can i do with this app', 'how does this app work', 'what is the purpose of this app', 'what is the goal of this app']):
+        return {'reply': 'This app is a smart city platform that lets citizens report local issues, motivates volunteers to help resolve tasks, provides air quality insight, and uses blockchain to store proof of issue reports transparently. It combines reporting, volunteer coordination, analytics, and secure tracking in one place.'}
+
+    if has_any(['chat', 'assistant', 'bot', 'ai assistant']):
+        return {'reply': 'You are already in the AI Assistant chat. Ask me anything about the app, like how to report an issue, use volunteer features, or view air quality.'}
+
+    if OPENAI_API_KEY:
+        llm_response = llm_chat_response(message, user_id)
+        if llm_response and llm_response.get('reply'):
+            print('Chatbot: using OpenAI LLM response')
+            return llm_response
+        else:
+            print('Chatbot: OpenAI LLM fallback failed, using rule-based response')
+
+    # Fallback: use heuristic classifier if message looks like an issue description
     cat, conf, alts = ai_suggest_category(text, '')
     if conf >= 40:
-        return {'reply': f'I think this sounds like a "{cat}" issue ({conf}% confidence). Would you like to create a report now?', 'suggested_category': cat}
+        return {'reply': f'I think this sounds like a "{cat}" issue ({conf}% confidence). If you want, I can help you create a report now.', 'suggested_category': cat}
 
     # Default fallback
-    return {'reply': "Sorry, I didn't understand that fully. Try asking 'How do I report an issue?', 'Show air quality', or 'How do volunteers accept tasks?'"}
+    return {'reply': "Sorry, I didn't understand that fully. Try asking 'How do I report an issue?', 'What does the Air Quality page do?', or 'How does the Blockchain Explorer work?'"}
+
+
+# Note: sanitization helper was removed per user request.
 
 # ============================================
 # DATABASE MODELS
@@ -479,11 +613,36 @@ def register():
     if request.method == 'POST':
         username = request.form['username']
         email = request.form['email']
-        password = generate_password_hash(request.form['password'])
+        password_raw = request.form['password']
+        confirm_password = request.form.get('confirm_password', '')
         role = request.form['role']
         phone = request.form.get('phone', '')
         address = request.form.get('address', '')
-        
+        # Server-side validation
+        if password_raw != confirm_password:
+            flash('Passwords do not match', 'danger')
+            return redirect(url_for('register'))
+
+        if not re.match(r'^[A-Za-z0-9_.-]{3,80}$', username):
+            flash('Username must be 3-80 characters and contain only letters, numbers, . _ or -', 'danger')
+            return redirect(url_for('register'))
+
+        if not re.match(r'^[^@]+@[^@]+\.[^@]+$', email):
+            flash('Invalid email address', 'danger')
+            return redirect(url_for('register'))
+
+        if len(password_raw) < 8 or not re.search(r'[A-Za-z]', password_raw) or not re.search(r'[0-9]', password_raw):
+            flash('Password must be at least 8 characters and include letters and numbers', 'danger')
+            return redirect(url_for('register'))
+
+        if phone and not re.match(r'^\+?[0-9\-\s]{7,15}$', phone):
+            flash('Invalid phone number format', 'danger')
+            return redirect(url_for('register'))
+
+        if role not in ('user', 'volunteer'):
+            flash('Invalid role selected', 'danger')
+            return redirect(url_for('register'))
+
         if User.query.filter_by(username=username).first():
             flash('Username already exists', 'danger')
             return redirect(url_for('register'))
@@ -491,7 +650,9 @@ def register():
         if User.query.filter_by(email=email).first():
             flash('Email already registered', 'danger')
             return redirect(url_for('register'))
-        
+        # Hash password after validation
+        password = generate_password_hash(password_raw)
+
         new_user = User(username=username, email=email, password=password, 
                        role=role, phone=phone, address=address, credits=100 if role == 'volunteer' else 0)
         db.session.add(new_user)
@@ -514,7 +675,7 @@ def login():
             session['username'] = user.username
             session['role'] = user.role
             session['credits'] = user.credits
-            
+
             flash(f'Welcome back, {user.username}!', 'success')
             return redirect(url_for('dashboard'))
         else:
@@ -1134,6 +1295,9 @@ def _process_issue_report(category):
     flash(f'{category.capitalize()} issue reported successfully!', 'success')
     return redirect(url_for('user_dashboard'))
 
+
+
+
 @app.route('/credits-history')
 @login_required
 def credits_history():
@@ -1283,12 +1447,14 @@ def api_chat():
         history.append({'from': 'bot', 'text': reply_obj.get('reply', ''), 'ts': datetime.utcnow().isoformat()})
         session['chat_history'] = history[-50:]  # keep last 50 messages
 
-        response = {'reply': reply_obj.get('reply', ''), 'suggested_category': reply_obj.get('suggested_category')}
+        response = {
+            'reply': reply_obj.get('reply', ''),
+            'suggested_category': reply_obj.get('suggested_category')
+        }
         return jsonify(response)
     except Exception as e:
         import traceback
         tb = traceback.format_exc()
-        # Log to console and return error for debugging
         print('Chat API error:', e)
         print(tb)
         return jsonify({'error': str(e), 'trace': tb}), 500
@@ -1301,7 +1467,7 @@ def api_issues_map():
     for issue in issues:
         lat, lon = parse_lat_lon(issue.location)
         if lat is None:
-            # fallback near Tumakuru for demo markers
+            
             lat = 13.3409 + ((issue.id % 10) - 5) * 0.003
             lon = 77.1010 + ((issue.id % 8) - 4) * 0.003
         rows.append({'id': issue.id, 'title': issue.title, 'category': issue.category, 'priority': issue.priority, 'status': issue.status, 'location': issue.location, 'lat': lat, 'lon': lon})
@@ -1329,11 +1495,32 @@ def leaderboard():
 @app.route('/about')
 def about():
     team_members = [
-        {'name': 'John Doe', 'role': 'Project Lead', 'image': 'team1.jpg', 'bio': 'Smart city expert with 10+ years experience'},
-        {'name': 'Jane Smith', 'role': 'AI Engineer', 'image': 'team2.jpg', 'bio': 'Machine learning specialist'},
-        {'name': 'Mike Johnson', 'role': 'Full Stack Developer', 'image': 'team3.jpg', 'bio': 'Web and blockchain developer'},
-        {'name': 'Priya Patel', 'role': 'UI/UX Designer', 'image': 'team4.jpg', 'bio': 'Creating intuitive interfaces'}
+        {
+            'name': 'Manya H S',
+            'role': 'Frontend & System Integration',
+            'image': 'Manya.jpg',
+            'bio': 'Developed user interfaces, integrated modules, and coordinated project implementation.'
+        },
+        {
+            'name': 'Hemanth K M',
+            'role': 'Backend Developer',
+            'image': 'Hemanth.jpg',
+            'bio': 'Implemented Flask backend, database operations, and issue management modules.'
+        },
+        {
+            'name': 'Kavana R',
+            'role': 'AI & Analytics Developer',
+            'image': 'Kavana.jpg',
+            'bio': 'Developed AI-based issue prioritization, AQI monitoring, and analytics dashboard.'
+        },
+        {
+            'name': 'Arpitha U K',
+            'role': 'Blockchain & Testing',
+            'image': 'Arpitha.jpg',
+            'bio': 'Implemented blockchain integration, testing, validation, and documentation.'
+        }
     ]
+
     return render_template('about.html', team=team_members)
     
 @app.route('/api/notifications/count')

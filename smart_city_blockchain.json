@@ -35,5 +35,47 @@
     },
     "previous_hash": "3923e9908a41ea10992072acb40430ad8283b263ed1f8d8510a5017bff83ec49",
     "hash": "229fea064ca2af45936314e424feb7f44f4612728f1a83a4d729e0ea9beaf34e"
+  },
+  {
+    "index": 3,
+    "timestamp": "2026-06-10 21:23:09.135991",
+    "data": {
+      "issue_id": 5,
+      "admin_id": 1,
+      "admin_name": "admin",
+      "type": "issue_approved",
+      "timestamp": "2026-06-10 21:23:09.135991"
+    },
+    "previous_hash": "229fea064ca2af45936314e424feb7f44f4612728f1a83a4d729e0ea9beaf34e",
+    "hash": "223b2c71681f4c78bd86bd0216d4ed38c7bb69b0291dc4a32693047723546c47"
+  },
+  {
+    "index": 4,
+    "timestamp": "2026-06-10 21:25:00.297105",
+    "data": {
+      "issue_id": 8,
+      "volunteer_id": 11,
+      "volunteer_name": "Shilpa",
+      "type": "task_accepted",
+      "timestamp": "2026-06-10 21:25:00.297105"
+    },
+    "previous_hash": "223b2c71681f4c78bd86bd0216d4ed38c7bb69b0291dc4a32693047723546c47",
+    "hash": "1e1e6da694c2305b9bf1f94d82a7b1577983313078d59fe1dd34dfa4ed4ce054"
+  },
+  {
+    "index": 5,
+    "timestamp": "2026-06-14 19:15:23.102296",
+    "data": {
+      "id": 10,
+      "title": "Garbage Overflow",
+      "user_id": 7,
+      "username": "Brunda",
+      "type": "issue_reported",
+      "category": "garbage",
+      "priority": "high",
+      "timestamp": "2026-06-14 19:15:23.102296"
+    },
+    "previous_hash": "1e1e6da694c2305b9bf1f94d82a7b1577983313078d59fe1dd34dfa4ed4ce054",
+    "hash": "a127fe1f270ea2703554c117de2e18f378e16b3014f3a7e145b5e077b8db4e8c"
   }
 ]

@@ -92,6 +92,7 @@
                     </h5>
                 </div>
                 <div class="card-body text-center">
+                    <div id="autoPredictionResult"></div>
                     {% if prediction %}
                         <div class="display-1 mb-3" style="color: {{ aqi_color }}">
                             {{ "%.0f"|format(prediction) }}
@@ -196,8 +197,10 @@ btn?.addEventListener('click', () => {
             const data = await res.json();
             if(data.error){ statusBox.innerHTML = data.error; btn.disabled = false; return; }
             Object.entries(data.pollutants).forEach(([k,v]) => { const el = document.querySelector(`[name="${k}"]`); if(el) el.value = Number(v).toFixed(2); });
-            statusBox.innerHTML = `Live data loaded from ${data.source}. Predicted AQI: <b>${data.prediction}</b> (${data.category}). Submitting form...`;
-            setTimeout(() => document.getElementById('aqiForm').submit(), 700);
+            statusBox.innerHTML = `Live data loaded from ${data.source}. Predicted AQI: <b>${data.prediction}</b> (${data.category}). Displaying result...`;
+            // Render the prediction immediately in-page instead of submitting the form
+            renderPrediction(data);
+            btn.disabled = false;
         } catch(e){
             statusBox.innerHTML = 'Location worked, but live AQI fetch failed. Check internet connection and try again, or enter values manually.';
             btn.disabled = false;
@@ -215,4 +218,55 @@ btn?.addEventListener('click', () => {
         maximumAge: 0
     });
 });</script>
+<script>
+function renderPrediction(data){
+    try{
+        const color = data.color || '#2196f3';
+        const prediction = Math.round(Number(data.prediction));
+        const category = data.category || 'Unknown';
+        const recommendations = (prediction <= 100) ? [
+            '✅ Outdoor activities are safe',
+            '✅ Good time for exercise',
+            '✅ Keep windows open for ventilation'
+        ] : (prediction <= 200) ? [
+            '⚠️ Sensitive individuals should limit outdoor exposure',
+            '⚠️ Consider using air purifiers indoors',
+            '⚠️ Keep windows closed during peak hours'
+        ] : [
+            '❌ Avoid outdoor activities',
+            '❌ Wear N95 masks when going out',
+            '❌ Use air purifiers indoors',
+            '❌ Keep windows and doors closed'
+        ];
+
+        let html = '';
+        html += `<div class="display-1 mb-3" style="color: ${color}">${prediction}</div>`;
+        html += `<div class="alert" style="background-color: ${color}20; border-color: ${color}">`;
+        html += `<h4 style="color: ${color}">${category}</h4>`;
+        html += `<p class="mb-0">`;
+        html += (category === 'Good') ? 'Air quality is satisfactory, and air pollution poses little or no risk.' :
+                (category === 'Satisfactory') ? 'Air quality is acceptable; however, there may be some health concerns.' :
+                (category === 'Moderate') ? 'Sensitive groups should reduce outdoor activities.' :
+                (category === 'Poor') ? 'Members of sensitive groups may experience health effects.' :
+                (category === 'Very Poor') ? 'Health alert: everyone may experience more serious health effects.' :
+                'Health warnings of emergency conditions. Everyone should avoid outdoor activities.';
+        html += `</p></div>`;
+
+        html += `<div class="mt-4 text-start"><h6>Health Recommendations:</h6><ul>`;
+        recommendations.forEach(r => { html += `<li>${r}</li>`; });
+        html += `</ul></div>`;
+
+        // Also show pollutant values
+        if(data.pollutants){
+            html += `<div class="mt-4 text-start"><h6>Live Pollutant Values:</h6><ul>`;
+            Object.entries(data.pollutants).forEach(([k,v]) => { html += `<li><strong>${k.toUpperCase()}:</strong> ${Number(v).toFixed(2)}</li>`; });
+            html += `</ul></div>`;
+        }
+
+        document.getElementById('autoPredictionResult').innerHTML = html;
+    } catch(err){
+        console.error('renderPrediction error', err);
+    }
+}
+</script>
 {% endblock %}

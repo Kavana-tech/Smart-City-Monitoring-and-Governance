@@ -16,6 +16,7 @@
           </div>
 
           <div class="input-group">
+            <button id="voiceBtn" class="btn btn-outline-secondary" title="Start voice input"><i class="fas fa-microphone"></i></button>
             <input id="chatInput" type="text" class="form-control" placeholder="Type a message and press Enter...">
             <button id="sendBtn" class="btn btn-primary">Send</button>
           </div>
@@ -74,11 +75,10 @@ async function sendMessage() {
       appendMessage('bot', '<span class="text-danger">Invalid server response</span>');
       return;
     }
-
-    appendMessage('bot', data.reply || 'Sorry, no response');
+      appendMessage('bot', data.reply || 'Sorry, no response');
   }catch(e){
     if(chatWindow.lastChild) chatWindow.lastChild.remove();
-    appendMessage('bot', '<span class="text-danger">Network error. Check your connection.</span>');
+      appendMessage('bot', '<span class="text-danger">Network error. Check your connection.</span>');
   } finally {
     sendBtn.disabled = false;
   }
@@ -86,5 +86,63 @@ async function sendMessage() {
 
 sendBtn.addEventListener('click', sendMessage);
 chatInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); sendMessage(); } });
+
+// Voice input using Web Speech API (graceful fallback)
+const voiceBtn = document.getElementById('voiceBtn');
+let recognition = null;
+if (window.SpeechRecognition || window.webkitSpeechRecognition) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = navigator.language || 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.addEventListener('start', () => {
+    voiceBtn.classList.add('btn-danger');
+    voiceBtn.innerHTML = '<i class="fas fa-stop"></i>';
+  });
+
+  recognition.addEventListener('end', () => {
+    voiceBtn.classList.remove('btn-danger');
+    voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+  });
+
+  recognition.addEventListener('result', (ev) => {
+    const transcript = ev.results[0][0].transcript || '';
+    chatInput.value = transcript;
+    chatInput.focus();
+    // optionally auto-send
+    // sendMessage();
+  });
+
+  recognition.addEventListener('error', (ev) => {
+    console.warn('Speech recognition error', ev);
+    alert('Voice input error: ' + (ev.error || 'unknown'));
+  });
+
+  voiceBtn.addEventListener('click', () => {
+    try {
+      if (voiceBtn.classList.contains('btn-danger')) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    } catch (e) {
+      console.warn(e);
+    }
+  });
+} else {
+  // hide or disable voice button when not supported
+  voiceBtn.title = 'Voice input not supported in this browser';
+  voiceBtn.classList.add('disabled');
+  voiceBtn.addEventListener('click', () => { alert('Voice input is not supported in your browser. Use Chrome or Edge for built-in speech recognition.'); });
+}
+// Keyboard support for voice button
+voiceBtn.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    voiceBtn.click();
+  }
+});
 </script>
 {% endblock %}
